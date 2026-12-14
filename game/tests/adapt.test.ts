@@ -49,6 +49,12 @@ describe("RangeCalibrator", () => {
     const c = new RangeCalibrator({ centre: 0, lo: -10, hi: 10 });
     for (const v of [-1000, -11, -3, 0, 2, 9, 50, 1e6]) { const m = c.map(v); expect(m).toBeGreaterThanOrEqual(-1); expect(m).toBeLessThanOrEqual(1); }
   });
+  it("does not become over-sensitive when the player sits still", () => {
+    const c = new RangeCalibrator({ centre: 0, lo: -15, hi: 15 }); c.minHalfSpan = 9;
+    for (let i = 0; i < 900; i++) c.push(0.3 * Math.sin(i), i * 33);
+    for (let k = 0; k < 20; k++) c.fit();
+    expect(c.map(3)).toBeLessThan(0.4); // a tiny 3° wobble must not steer hard
+  });
   it("guided calibration sets centre and extremes", () => {
     const c = new RangeCalibrator(); c.setFromSamples([1, 1.2, 0.8], [-12, -11, 13, 14]);
     expect(c.state.centre).toBeCloseTo(1, 1); expect(c.state.hi).toBeGreaterThan(12); expect(c.state.lo).toBeLessThan(-10);
@@ -67,10 +73,10 @@ describe("HoldDetector (deliberate blink)", () => {
   };
   it("ignores a natural 150 ms blink", () => expect(run(150)).toBe(0));
   it("fires exactly once for a 500 ms deliberate blink", () => expect(run(500)).toBe(1));
-  it("long hold ≥ 2 s raises pause, not boost", () => {
+  it("long hold ≥ 2 s raises pause (once)", () => {
     const d = new HoldDetector(400); d.setBaseline(0.05, 0.01); let pause = 0, fired = 0;
     for (let t = 0; t < 4000; t += 33) { const e = d.update(t < 2600 ? 0.9 : 0.05, t); if (e.longHold) pause++; if (e.fired) fired++; }
-    expect(pause).toBe(1); expect(fired).toBe(0);
+    expect(pause).toBe(1); expect(fired).toBe(1); // boost fires at 400 ms, pause at 2 s
   });
   it("EAR of an open eye > closed eye", () => {
     const open: [number, number][] = [[0, 0], [1, 1], [2, 1], [3, 0], [2, -1], [1, -1]];
@@ -151,6 +157,8 @@ describe("Voice commands", () => {
     expect(matchCommand("daayen")?.cmd).toBe("right");
     expect(matchCommand("udo!")?.cmd).toBe("boost");
     expect(matchCommand("ऊपर")?.cmd).toBe("up");
+    expect(matchCommand("ಎಡಕ್ಕೆ")?.cmd).toBe("left");
+    expect(matchCommand("haaru")?.cmd).toBe("boost");
     expect(matchCommand("banana")).toBeNull();
   });
 });

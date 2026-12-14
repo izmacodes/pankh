@@ -30,8 +30,10 @@ import { $, h, toast } from "./ui/dom";
 import * as Screens from "./ui/screens";
 import { EnginePanel } from "./ui/enginePanel";
 import { Hud } from "./ui/hud";
+import { T, CHEERS, COMFORT, LEVEL_TEXT, TUTORIAL_TEXT, complete as completeLine, tr, pick, LANG_BCP47 } from "./i18n";
+import { BIRD_PALETTES, loadProgress, recordRun, unlock, type Sticker } from "./ui/progress";
 
-export type ScreenName = "loading" | "menu" | "discovery" | "controls" | "manual" | "calib" | "levels" | "coop" | "playing" | "results" | "settings" | "leaderboard" | "report" | "about" | "bodies";
+export type ScreenName = "loading" | "menu" | "discovery" | "controls" | "manual" | "calib" | "levels" | "coop" | "playing" | "results" | "settings" | "leaderboard" | "report" | "about" | "bodies" | "stickers" | "mybird";
 
 export class App {
   canvas = $("#gl") as HTMLCanvasElement;
@@ -83,7 +85,8 @@ export class App {
     applyA11yClasses(this.s);
     this.applyAudioSettings();
     this.audio.onCaption = (t, k) => this.caption(t, k);
-    this.narrator.onSpeak = (t) => this.caption(`🗣 ${t}`, "say");
+    this.narrator.onSpeak = (t) => this.caption(t, "say");
+    this.bird.setPalette(this.world.scene, BIRD_PALETTES[this.s.birdPalette]?.colors ?? BIRD_PALETTES[0].colors);
     this.world.glow = this.s.glow;
     this.world.photosafe = this.s.photosafe;
     this.world.reducedMotion = this.s.reducedMotion;
@@ -147,8 +150,29 @@ export class App {
   }
   toggleCaptions() { this.s.captions = !this.s.captions; saveSettings(this.s); toast(`Captions ${this.s.captions ? "on" : "off"}`); }
 
+  /** Speak a localized line (also captioned). */
+  say(line: Record<"en" | "hi" | "kn", string> | string, interrupt = true, vars: Record<string, string | number> = {}) {
+    return this.narrator.say(typeof line === "string" ? line : tr(line, this.s.lang, vars), interrupt);
+  }
+  /** Short encouragement, at most every 7 s so the narrator never becomes chatty. */
+  private lastCheer = 0;
+  cheer(list: Record<"en" | "hi" | "kn", string[]>, chance = 1) {
+    const now = performance.now();
+    if (now - this.lastCheer < 7000 || Math.random() > chance) return;
+    this.lastCheer = now;
+    this.narrator.say(pick(list[this.s.lang]), false);
+  }
+  unlockSticker(id: string) { const st = unlock(loadProgress(), id); if (st) this.celebrate([st]); }
+  celebrate(stickers: Sticker[]) {
+    stickers.forEach((st, i) => setTimeout(() => {
+      toast(`New sticker: ${st.name} — ${st.desc}`, "good", 5000);
+      this.say(T.sticker, false, { x: st.name });
+    }, 2200 + i * 2500));
+  }
+
   applyAudioSettings() {
     this.audio.setVolume(this.s.volume); this.audio.setMusic(this.s.music);
+    this.narrator.lang = this.s.lang; this.narrator.preferred = this.s.voiceName; this.narrator.rate = this.s.voiceRate;
     this.narrator.enabled = this.s.narration || this.s.audioFirst;
     this.beacons.enabled = this.s.beacons || this.s.audioFirst;
   }
@@ -260,13 +284,13 @@ export class App {
       if (p2 === "keys") this.bus.add(new KeyboardProvider(2, ["ArrowUp", "ArrowDown", "Space", "KeyP", "Escape"], "keys-p2"));
       else if (p2 === "gamepad") this.bus.add(new GamepadProvider(2));
       else if (p2 === "switch") this.bus.add(new SwitchProvider(2));
-      else { this.voice = new VoiceProvider(2, this.s.browserVoice); this.bus.add(this.voice); }
+      else { this.voice = new VoiceProvider(2, this.s.browserVoice, LANG_BCP47[this.s.lang]); this.bus.add(this.voice); }
     } else {
       this.bus.add(new KeyboardProvider(1));
       this.bus.add(new GamepadProvider(1));
       if (ch === "switch") this.bus.add(new SwitchProvider(1));
       if ((ch === "face" || ch === "head" || ch === "eyes") && this.face) { this.face.player = 1; this.bus.add(this.face); }
-      if (ch === "voice") { this.voice = new VoiceProvider(1, this.s.browserVoice); this.voice.onHeard = (t, c) => this.caption(`🎤 "${t}"${c ? " → " + c : ""}`, "say"); this.bus.add(this.voice); }
+      if (ch === "voice") { this.voice = new VoiceProvider(1, this.s.browserVoice, LANG_BCP47[this.s.lang]); this.voice.onHeard = (t, c) => this.caption(`Heard “${t}”${c ? " → " + c : ""}`, "say"); this.bus.add(this.voice); }
     }
     this.bus.providers.forEach((p) => p.start());
   }
@@ -302,8 +326,9 @@ export class App {
     const engineName = this.source ? (this.source === this.edge ? (this.edge.stats().device || "EDGE") : "browser") : "none";
     this.session = this.api.startSession({ level: level.id, mode, channel: this.dbChannel(), engine: engineName.slice(0, 12) });
     this.metricBuf = []; this.lastMetric = 0; this.lastFlush = 0; this.blinkCount = 0;
-    const how = control === "scan" ? "Lanes light up in turn — choose one with your signal." : ch === "voice" ? "Say left, right, or boost." : "";
-    this.narrator.say(`${level.name}. ${level.subtitle}. ${how}`);
+    const lt = LEVEL_TEXT[level.id];
+    const how = control === "scan" ? tr(T.howScan, this.s.lang) : ch === "voice" ? tr(T.howVoice, this.s.lang) : "";
+    this.narrator.say(`${tr(lt.name, this.s.lang)}. ${tr(lt.sub, this.s.lang)}. ${how}`);
   }
 
   clearGame() {
@@ -318,8 +343,8 @@ export class App {
     g.paused = force ?? !g.paused;
     this.pausedByFace = g.paused && reason === "face";
     this.hud.setPaused(g.paused, reason);
-    if (g.paused) this.narrator.say(reason === "face" ? "I can't see your face, so I paused. Come back into view to continue." : "Paused.");
-    else this.narrator.say("Fly!");
+    if (g.paused) this.say(reason === "face" ? T.faceLost : T.pause);
+    else this.say(T.resume);
   }
 
   private onFaceLost(lost: boolean) {
@@ -443,6 +468,7 @@ export class App {
       this.audio.stopAmbient();
       const stars = g.stars();
       if (done) Screens.saveBest(g.level.id, stars, g.stats.score);
+      this.celebrate(recordRun(loadProgress(), { levelId: g.level.id, completed: done, stars, diyas: g.stats.diyas, freed: g.stats.freed, hits: g.stats.hits, maxCombo: g.stats.maxCombo, mode: g.opt.mode, coop: g.opt.coop, timeMs: g.stats.timeMs }, LEVELS.length));
       setTimeout(() => { if (this.game === g) this.show("results"); }, done ? 900 : 1200);
     }
   }
@@ -451,22 +477,30 @@ export class App {
     const g = this.game!;
     const p = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
     switch (ev.type) {
-      case "collect": this.audio.collect(ev.combo); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0xffc04a, 26, 4); break;
-      case "ring": this.audio.ring(ev.boosted); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0x5ce1e6, 40, 6); break;
-      case "free": this.audio.free(); this.flock.add(p(ev.e.x, ev.e.y, ev.e.z)); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0xffd166, 50, 5); toast(`Bird freed! Flock: ${ev.flock}`, "good", 1800); break;
+      case "collect":
+        this.audio.collect(ev.combo); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0xffc04a, 26, 4);
+        if (ev.combo === 5 || ev.combo % 10 === 0) this.cheer(CHEERS);
+        break;
+      case "ring": this.audio.ring(ev.boosted); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0x5ce1e6, 40, 6); if (ev.boosted) this.cheer(CHEERS, 0.5); break;
+      case "free":
+        this.audio.free(); this.flock.add(p(ev.e.x, ev.e.y, ev.e.z)); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0xffd166, 50, 5);
+        toast(`Bird freed! Your flock: ${ev.flock}`, "good", 1800);
+        this.lastCheer = performance.now(); this.say(T.freed, false);
+        break;
       case "hit":
         if (ev.e.kind === "string") this.audio.stringHit(); else this.audio.hit();
         this.particles.burst(p(g.bird.x, g.bird.y, g.bird.z), 0xd6336c, 30, 5);
         this.world.shake = this.s.reducedMotion ? 0 : 0.35;
         if (!g.noFail && ev.feathers > 0) this.caption(`${ev.feathers} feather${ev.feathers === 1 ? "" : "s"} left`, "bad");
+        this.cheer(COMFORT, 0.4);
         break;
       case "boost": this.audio.boost(); break;
       case "gust": this.audio.gust(ev.dir); break;
       case "lightning": this.world.lightning(); this.audio.thunder(); break;
-      case "tutorial": this.hud.tutorial(ev.text); this.narrator.say(ev.text, false); break;
+      case "tutorial": { const t = TUTORIAL_TEXT[ev.text] ? tr(TUTORIAL_TEXT[ev.text], this.s.lang) : ev.text; this.hud.tutorial(t); this.lastCheer = performance.now(); this.narrator.say(t, false); break; }
       case "lane": break;
-      case "complete": this.audio.gate(); this.particles.burst(p(g.bird.x, g.bird.y + 1, g.bird.z - 3), 0xffd166, 120, 9); this.narrator.say(`Lantern gate reached! ${g.stars()} stars.`); break;
-      case "fail": this.audio.fail(); this.narrator.say("Out of feathers. Rest a moment and try again — the sky will be gentler."); break;
+      case "complete": this.audio.gate(); this.particles.burst(p(g.bird.x, g.bird.y + 1, g.bird.z - 3), 0xffd166, 120, 9); this.narrator.say(completeLine(this.s.lang, g.stars())); break;
+      case "fail": this.audio.fail(); this.say(T.fail); break;
       default: break;
     }
   }
@@ -492,7 +526,7 @@ export class App {
     if ((this.s.restSuggestions || this.fatigue.simulated) && this.fatigue.evaluate(t)) {
       g.slowFactor = 0.85;
       this.hud.rest();
-      this.narrator.say("You've been flying for a while. I slowed the sky a little — take a rest whenever you like.");
+      this.say(T.rest);
       this.fatigue.simulated = false;
     }
     if (now - this.lastFlush > 10000) this.flushMetrics();

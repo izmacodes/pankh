@@ -34,6 +34,13 @@ export function makeBirdMesh(scale = 1, palette = [0xe08a1e, 0xd6336c, 0x232069]
 
 export class BirdView {
   mesh = makeBirdMesh(1);
+  /** Recolour the player's bird (customisation). */
+  setPalette(scene: THREE.Scene, colors: number[]) {
+    const old = this.mesh;
+    this.mesh = makeBirdMesh(1, colors);
+    this.mesh.position.copy(old.position);
+    scene.remove(old); scene.add(this.mesh);
+  }
   private trail: THREE.Mesh;
   private trailPts: THREE.Vector3[] = [];
   private t = 0;

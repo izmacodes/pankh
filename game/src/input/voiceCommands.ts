@@ -1,14 +1,14 @@
-/** Constrained voice-command lexicon (English + Hindi) with Levenshtein matching. */
+/** Constrained voice-command lexicon (English + Hindi + Kannada) with Levenshtein matching. */
 export type VoiceCmd = "left" | "right" | "up" | "down" | "boost" | "pause" | "go";
 
 export const LEXICON: Record<VoiceCmd, string[]> = {
-  left:  ["left", "lift", "laft", "baayen", "bayen", "baaye", "baen", "बाएं", "बाएँ", "बायें"],
-  right: ["right", "write", "rite", "daayen", "dayen", "daaye", "dain", "दाएं", "दाएँ", "दायें"],
-  up:    ["up", "upper", "upar", "oopar", "ooper", "ऊपर", "उपर"],
-  down:  ["down", "dawn", "neeche", "niche", "neechay", "नीचे"],
-  boost: ["boost", "fast", "faster", "udo", "udd", "uddo", "ud", "fly", "उड़ो", "उड़", "उडो"],
-  pause: ["pause", "stop", "ruko", "rukko", "wait", "रुको"],
-  go:    ["go", "start", "chalo", "resume", "play", "चलो"],
+  left:  ["left", "lift", "laft", "baayen", "bayen", "baaye", "baen", "बाएं", "बाएँ", "बायें", "eda", "yeda", "ಎಡ", "ಎಡಕ್ಕೆ"],
+  right: ["right", "write", "rite", "daayen", "dayen", "daaye", "dain", "दाएं", "दाएँ", "दायें", "bala", "balakke", "ಬಲ", "ಬಲಕ್ಕೆ"],
+  up:    ["up", "upper", "upar", "oopar", "ooper", "ऊपर", "उपर", "mele", "melakke", "ಮೇಲೆ", "ಮೇಲಕ್ಕೆ"],
+  down:  ["down", "dawn", "neeche", "niche", "neechay", "नीचे", "kelage", "ಕೆಳಗೆ"],
+  boost: ["boost", "fast", "faster", "udo", "udd", "uddo", "ud", "fly", "उड़ो", "उड़", "उडो", "haaru", "haru", "ಹಾರು"],
+  pause: ["pause", "stop", "ruko", "rukko", "wait", "रुको", "nillu", "ನಿಲ್ಲು", "nillisu", "ನಿಲ್ಲಿಸು"],
+  go:    ["go", "start", "chalo", "resume", "play", "चलो", "hogu", "shuru", "ಹೋಗು", "ಶುರು"],
 };
 
 const PRIORITY: Record<VoiceCmd, number> = { left: 0, right: 0, up: 0, down: 0, boost: 1, pause: 2, go: 3 };

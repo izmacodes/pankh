@@ -14,12 +14,14 @@ export interface Theme {
   skyTop: number; skyMid: number; skyBottom: number; fog: number; fogFar: number;
   ambient: number; ambientI: number; sun: number; sunI: number; groundMode: number;
   groundA: number; groundB: number; stars: number; moon: boolean; rain: boolean; lanterns: boolean; city: boolean; hills: number;
+  kites?: boolean;
 }
 
 export const THEMES: Record<ThemeId | "menu", Theme> = {
   menu:     { skyTop: 0x0d0b3a, skyMid: 0x232069, skyBottom: 0xe08a1e, fog: 0x2a2266, fogFar: 170, ambient: 0x8a84d8, ambientI: 1.1, sun: 0xffc27a, sunI: 1.4, groundMode: 0, groundA: 0x1a3d3a, groundB: 0x24524a, stars: 1, moon: true, rain: false, lanterns: true, city: false, hills: 0x1b1850 },
   dawn:     { skyTop: 0x3d4fa8, skyMid: 0xf29a8a, skyBottom: 0xffd59a, fog: 0xf3b38f, fogFar: 180, ambient: 0xffe2c8, ambientI: 1.3, sun: 0xfff0d0, sunI: 2.0, groundMode: 0, groundA: 0x6a9a3a, groundB: 0x9cbc4a, stars: 0.15, moon: false, rain: false, lanterns: false, city: false, hills: 0x5a6aa0 },
   festival: { skyTop: 0x07061f, skyMid: 0x232069, skyBottom: 0x6b2f6a, fog: 0x1d1850, fogFar: 160, ambient: 0x7d77d0, ambientI: 1.0, sun: 0xffb36b, sunI: 1.3, groundMode: 1, groundA: 0x1a173f, groundB: 0x2c2766, stars: 1, moon: true, rain: false, lanterns: true, city: true, hills: 0x151240 },
+  sankranti:{ skyTop: 0x2f8fd8, skyMid: 0x8fd3f4, skyBottom: 0xfff1c1, fog: 0xcfe9f5, fogFar: 190, ambient: 0xffffff, ambientI: 1.4, sun: 0xfff4d6, sunI: 2.1, groundMode: 0, groundA: 0xc9a24a, groundB: 0xe6c66a, stars: 0, moon: false, rain: false, lanterns: false, city: true, hills: 0x7a9cc6, kites: true },
   monsoon:  { skyTop: 0x0b1a22, skyMid: 0x1f3a44, skyBottom: 0x3f6a6a, fog: 0x2a4448, fogFar: 120, ambient: 0x9fc4c4, ambientI: 1.0, sun: 0xcfe7ff, sunI: 0.9, groundMode: 2, groundA: 0x0f4d4f, groundB: 0x1e9e9a, stars: 0, moon: false, rain: true, lanterns: false, city: false, hills: 0x1a2c33 },
 };
 
@@ -196,13 +198,14 @@ export class World {
       this.scenery.add(h); this.sceneryItems.push(h);
     }
     if (t.city) {
-      const cols = [0x2b2560, 0x3a2f70, 0x47306b, 0x231e55];
-      const win = new THREE.MeshBasicMaterial({ color: 0xffc36b });
+      // Night: deep indigo houses with lit windows. Day (Sankranti): bright painted houses.
+      const cols = t.kites ? [0xf4a261, 0xe9c46a, 0x2a9d8f, 0xe76f51, 0xf6bd60, 0x84a59d] : [0x2b2560, 0x3a2f70, 0x47306b, 0x231e55];
+      const win = new THREE.MeshBasicMaterial({ color: t.kites ? 0x3d405b : 0xffc36b });
       for (let i = 0; i < 60; i++) {
         const side = i % 2 ? 1 : -1;
         const w = 4 + Math.random() * 5, hgt = 4 + Math.random() * 14;
         const g = new THREE.Group();
-        const box = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, w), new THREE.MeshLambertMaterial({ color: cols[i % 4], flatShading: true }));
+        const box = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, w), new THREE.MeshLambertMaterial({ color: cols[i % cols.length], flatShading: true }));
         box.position.y = hgt / 2;
         g.add(box);
         for (let k = 0; k < 5; k++) {
@@ -218,6 +221,17 @@ export class World {
         }
         g.position.set(side * (15 + w / 2 + Math.random() * 22), -9, -i * 7);
         this.scenery.add(g); this.sceneryItems.push(g);
+      }
+    }
+    if (t.kites) {
+      const cols = [0xff5f8a, 0xffd166, 0x5ce1e6, 0x8c5cf6, 0xff8a3d, 0x2ec4b6];
+      for (let i = 0; i < 40; i++) {
+        const k = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: cols[i % cols.length], flatShading: true, side: THREE.DoubleSide }));
+        k.scale.set(1.1, 1.5, 0.08);
+        k.position.set((i % 2 ? 1 : -1) * (9 + Math.random() * 40), 6 + Math.random() * 26, -i * 11);
+        k.rotation.z = Math.PI / 4;
+        k.userData.sway = Math.random() * 6;
+        this.scenery.add(k); this.sceneryItems.push(k);
       }
     }
     if (t.groundMode === 0) {
@@ -259,8 +273,9 @@ export class World {
     this.ground.position.z = cam.position.z - 150;
     this.ground.material.uniforms.time.value = this.time;
 
-    // Recycle scenery that fell behind the camera.
+    // Recycle scenery that fell behind the camera; festival kites sway in the breeze.
     for (const it of this.sceneryItems) {
+      if (it.userData.sway !== undefined) { it.rotation.y = Math.sin(this.time * 0.8 + it.userData.sway) * 0.5; it.position.y += Math.sin(this.time + it.userData.sway) * 0.01; }
       if (it.position.z > cam.position.z + 20) it.position.z -= 460;
       if (it.position.z < cam.position.z - 460) it.position.z += 460;
     }

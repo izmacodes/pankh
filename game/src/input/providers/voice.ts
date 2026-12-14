@@ -13,7 +13,7 @@ export class VoiceProvider implements Provider {
   private holdTimer = 0;
   lastHeard = "";
   onHeard: (text: string, cmd: VoiceCmd | null) => void = () => {};
-  constructor(public player: 1 | 2 = 1, public useBrowser = false) {}
+  constructor(public player: 1 | 2 = 1, public useBrowser = false, public lang = "en-IN") {}
 
   static browserSupported() { return !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition); }
 
@@ -40,7 +40,7 @@ export class VoiceProvider implements Provider {
     if (!this.useBrowser || !VoiceProvider.browserSupported()) return;
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     this.rec = new SR();
-    this.rec.continuous = true; this.rec.interimResults = true; this.rec.lang = "en-IN";
+    this.rec.continuous = true; this.rec.interimResults = true; this.rec.lang = this.lang;
     this.rec.onresult = (e: any) => {
       const r = e.results[e.results.length - 1];
       if (r) this.hear(r[0].transcript);

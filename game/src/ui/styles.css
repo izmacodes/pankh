@@ -17,6 +17,7 @@ html.audio-first canvas#gl { filter: brightness(0.35) saturate(0.5); }
 html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 button, input, select { font-family: inherit; font-size: 1rem; }
 :focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+[tabindex="-1"]:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 #ui { position: fixed; inset: 0; pointer-events: none; }
@@ -54,7 +55,7 @@ button, input, select { font-family: inherit; font-size: 1rem; }
 .chip.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--teal-2); box-shadow: 0 0 10px var(--teal-2); }
 .chip.warn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--saffron); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; width: min(1100px, 100%); }
-.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; width: min(1100px, 100%); }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; width: min(1180px, 100%); }
 
 /* Level cards */
 .level-card { padding: 20px; border-radius: 22px; border: 2px solid var(--line); background: var(--panel-2); cursor: pointer; text-align: left; color: var(--text); min-height: 170px; position: relative; overflow: hidden; }
@@ -63,6 +64,7 @@ button, input, select { font-family: inherit; font-size: 1rem; }
 .level-card .stars { font-size: 1.6rem; color: var(--gold); letter-spacing: 4px; }
 .level-card.dawn { background: linear-gradient(160deg, #3d4fa8, #f29a8a 70%, #ffd59a); }
 .level-card.festival { background: linear-gradient(160deg, #07061f, #232069 60%, #6b2f6a); }
+.level-card.sankranti { background: linear-gradient(160deg, #2f8fd8, #8fd3f4 60%, #f2c14e); }
 .level-card.monsoon { background: linear-gradient(160deg, #0b1a22, #1f3a44 60%, #3f6a6a); }
 .seg { display: inline-flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
 .seg button { border: 0; background: transparent; color: var(--text); padding: 10px 18px; min-height: 48px; cursor: pointer; font-weight: 700; }
@@ -130,7 +132,7 @@ button, input, select { font-family: inherit; font-size: 1rem; }
 #captions { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; z-index: 5; max-width: 90vw; }
 #captions div { background: rgba(0, 0, 0, 0.72); padding: 5px 14px; border-radius: 10px; font-weight: 700; font-size: 1rem; animation: fadein 0.2s; }
 #captions div.good { border-left: 4px solid var(--teal-2); } #captions div.bad { border-left: 4px solid var(--danger); } #captions div.say { border-left: 4px solid var(--gold); }
-#toasts { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 30; align-items: center; pointer-events: none; }
+#toasts { position: absolute; bottom: 190px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 30; align-items: flex-end; pointer-events: none; max-width: min(420px, 90vw); }
 .toast { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--teal-2); padding: 12px 18px; border-radius: 12px; font-weight: 700; transition: opacity 0.4s; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
 .toast.warn { border-left-color: var(--saffron); } .toast.good { border-left-color: var(--gold); } .toast.out { opacity: 0; }
 
@@ -169,3 +171,46 @@ select.text { background: var(--indigo); border: 2px solid var(--line); border-r
 @keyframes spin { to { transform: rotate(360deg); } }
 .kbd { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.08); font-size: .85em; }
 .ok { color: var(--teal-2); } .bad { color: var(--danger); }
+
+/* ---- icons ---- */
+.icon { display: inline-block; vertical-align: -0.2em; flex: none; }
+.btn .ic { display: grid; place-items: center; color: var(--gold); }
+.btn.primary .ic { color: #fff; }
+.stat { display: inline-flex; align-items: center; gap: 6px; }
+.stat .icon, .chip .icon { color: var(--gold); }
+.feathers .icon { color: var(--saffron-2); margin-right: 2px; }
+.title .icon { color: var(--saffron); vertical-align: -0.15em; }
+.seg.lang button { min-height: 44px; padding: 8px 14px; }
+
+/* ---- discovery ---- */
+.tips { list-style: none; padding: 0; margin: 14px auto 18px; display: grid; gap: 10px; text-align: left; max-width: 520px; }
+.tips li { display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,.06); padding: 10px 14px; border-radius: 12px; }
+.tips li .icon { color: var(--teal-2); }
+.saw { height: 1.6em; margin-top: 10px; font-weight: 900; color: var(--teal-2); font-size: 1.15rem; }
+.saw.pop { animation: pop 0.45s ease both; }
+.prompt-icon .icon { color: var(--gold); }
+.edge-cam { display: grid; place-items: center; height: 100%; color: var(--teal-2); font-weight: 800; }
+.warn-box { background: rgba(224, 138, 30, 0.18); border: 1px solid var(--saffron); border-radius: 12px; padding: 10px 14px; text-align: left; }
+
+/* ---- postcard ---- */
+.postcard { display: flex; gap: 16px; align-items: center; text-align: left; margin: 10px auto 6px; padding: 16px 18px; border-radius: 16px; border: 2px dashed rgba(255,255,255,.45); max-width: 640px; animation: fadein .6s ease .8s both; }
+.postcard p { margin: 4px 0 0; line-height: 1.5; }
+.postcard-stamp { width: 72px; height: 72px; flex: none; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.15); border: 3px dotted rgba(255,255,255,.6); color: #fff; }
+.postcard.dawn { background: linear-gradient(135deg, rgba(242,154,138,.45), rgba(255,213,154,.3)); }
+.postcard.festival { background: linear-gradient(135deg, rgba(35,32,105,.7), rgba(107,47,106,.5)); }
+.postcard.sankranti { background: linear-gradient(135deg, rgba(47,143,216,.55), rgba(242,193,78,.4)); }
+.postcard.monsoon { background: linear-gradient(135deg, rgba(31,58,68,.8), rgba(63,106,106,.5)); }
+
+/* ---- sticker book ---- */
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; width: min(1100px, 100%); }
+.sticker { --c: #888; background: var(--panel); border: 2px dashed var(--line); border-radius: 18px; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; opacity: .55; filter: grayscale(1); }
+.sticker.on { opacity: 1; filter: none; border: 2px solid var(--c); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 35%, transparent); }
+.sticker-face { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 25%, transparent); color: var(--c); border: 3px solid var(--c); }
+.sticker.on .sticker-face { animation: pop .5s ease both; }
+.sticker small { color: var(--muted); }
+
+/* ---- my bird ---- */
+.palettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+.palette { min-height: 64px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; }
+.palette.on, .palette:hover, .palette.scan-focus { border-color: var(--gold); }
+.swatches { display: flex; gap: 4px; } .swatches i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); }

@@ -1,3 +1,5 @@
+import { LANG_BCP47, type Lang } from "../i18n";
+
 /**
  * Procedural audio (no asset files → tiny, offline): diya chimes on a pentatonic scale,
  * ring whooshes, bird chirps, thunder, a tanpura-like drone, rain. Every sound raises a
@@ -68,6 +70,7 @@ export class AudioEngine {
   thunder() { this.noiseBurst(2.2, 180, 40, 0.7, 0.5); this.onCaption("rumble — thunder", "info"); }
   gust(dir: number) { this.noiseBurst(1.0, 500, 900, 0.2, 0.6); this.onCaption(`wind gust pushing you ${dir > 0 ? "right" : "left"}`, "info"); }
   gate() { [0, 2, 4, 5, 7].forEach((k, i) => this.tone(SA * (SCALE[k] ?? 2), 0.7, "triangle", 0.14, i * 0.12)); this.onCaption("fanfare — lantern gate reached!", "good"); }
+  warmupDone() { [0, 2, 4, 7].forEach((k, i) => this.tone(SA * (SCALE[k] ?? 2), 0.5, "sine", 0.12, i * 0.1)); this.onCaption("chime — warm-up complete", "good"); }
   fail() { [5, 3, 1, 0].forEach((k, i) => this.tone(SA * SCALE[k], 0.5, "triangle", 0.12, i * 0.18)); this.onCaption("soft tones — out of feathers", "bad"); }
   select() { this.tone(SA * 2, 0.08, "sine", 0.1); }
   tick() { this.tone(SA * 3, 0.04, "sine", 0.05); }
@@ -134,27 +137,64 @@ export class SpatialBeacons {
   }
 }
 
-/** Spoken narration via the browser's offline speechSynthesis (with captions). */
+/**
+ * Spoken narration in English, Hindi or Kannada with the most natural Indian voice the device has.
+ * Ranking prefers Indian-locale "Natural/Neural" voices (e.g. Microsoft Edge: Neerja, Swara, Sapna),
+ * then installed Indian voices (Windows: Heera, Ravi, Kalpana, Hemant), then any voice of that language.
+ * Every spoken line is also captioned.
+ */
+
+export function scoreVoice(v: { name: string; lang: string; localService: boolean }, lang: Lang): number {
+  const vl = v.lang.toLowerCase().replace("_", "-");
+  let s: number;
+  if (vl === LANG_BCP47[lang].toLowerCase()) s = 100;
+  else if (vl.startsWith(lang + "-") || vl === lang) s = 50;
+  else return -1;
+  if (/natural|neural|premium|enhanced|wavenet/i.test(v.name)) s += 40;
+  if (/neerja|prabhat|aarav|ananya|kavya|swara|madhur|sapna|gagan|heera|ravi|kalpana|hemant|rishi|lekha|veena|soumya|google/i.test(v.name)) s += 15;
+  if (/online/i.test(v.name)) s += 5;
+  return s;
+}
+
 export class Narrator {
   enabled = true;
-  rate = 1;
-  private voice?: SpeechSynthesisVoice;
+  rate = 0.95;
+  pitch = 1.05;
+  lang: Lang = "en";
+  preferred = "";            // a voice name chosen in Settings ("" = automatic)
   onSpeak: (text: string) => void = () => {};
+  voices: SpeechSynthesisVoice[] = [];
   constructor() {
     if (!("speechSynthesis" in window)) return;
-    const pick = () => {
-      const vs = speechSynthesis.getVoices();
-      this.voice = vs.find((v) => v.lang === "en-IN" && v.localService) ?? vs.find((v) => v.lang.startsWith("en") && v.localService) ?? vs[0];
-    };
-    pick(); speechSynthesis.onvoiceschanged = pick;
+    const load = () => { this.voices = speechSynthesis.getVoices(); };
+    load();
+    speechSynthesis.addEventListener?.("voiceschanged", load);
   }
-  say(text: string, interrupt = true) {
+  /** Voices available for a language, best first. */
+  candidates(lang: Lang = this.lang) {
+    return this.voices.map((v) => ({ v, s: scoreVoice(v, lang) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).map((x) => x.v);
+  }
+  voice(lang: Lang = this.lang): SpeechSynthesisVoice | undefined {
+    const c = this.candidates(lang);
+    return c.find((v) => v.name === this.preferred) ?? c[0];
+  }
+  hasVoice(lang: Lang = this.lang) { return this.candidates(lang).length > 0; }
+
+  /** Speaks (and captions) a line. Resolves when finished, or after a safety timeout. */
+  say(text: string, interrupt = true): Promise<void> {
     this.onSpeak(text);
-    if (!this.enabled || !("speechSynthesis" in window)) return;
+    if (!this.enabled || !("speechSynthesis" in window)) return Promise.resolve();
     if (interrupt) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    if (this.voice) u.voice = this.voice;
-    u.rate = this.rate;
-    speechSynthesis.speak(u);
+    const v = this.voice();
+    if (v) u.voice = v;
+    u.lang = v?.lang ?? LANG_BCP47[this.lang];
+    u.rate = this.rate; u.pitch = this.pitch;
+    return new Promise((res) => {
+      const done = () => { clearTimeout(t); res(); };
+      const t = setTimeout(done, Math.min(12000, 1500 + text.length * 90));
+      u.onend = done; u.onerror = done;
+      speechSynthesis.speak(u);
+    });
   }
 }

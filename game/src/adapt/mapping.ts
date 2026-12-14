@@ -24,6 +24,7 @@ class AxisRuntime {
     if (b.kind === "bidir") {
       const span = Math.max(1e-3, b.amp * 0.9); // reach full steer slightly before the discovered extreme
       this.cal = new RangeCalibrator({ centre: b.restMu, lo: b.restMu - span, hi: b.restMu + span });
+      this.cal.minHalfSpan = b.amp * 0.6;
     }
   }
   value(f: SignalFrame, nowMs: number): number {

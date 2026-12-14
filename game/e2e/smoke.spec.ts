@@ -59,10 +59,36 @@ test("Ability Discovery screen + same game, different bodies", async ({ page }) 
 
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.getByRole("button", { name: /Discover my controls/ }).click();
+  await page.getByRole("button", { name: /start/ }).click();
   // Fake camera (no real face): MediaPipe loads, live signal bars render.
   await expect(page.locator(".sig")).toHaveCount(14, { timeout: 45_000 });
   await page.waitForTimeout(2500);
   await shot(page, "07-discovery");
+});
+
+test("languages, sticker book, my bird and the 4th sky", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "PANKH" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: /Kannada/ }).click();
+  await expect(page.locator("#captions")).toContainText("ಪಂಖ್‌ಗೆ ಸ್ವಾಗತ");
+  await page.getByRole("button", { name: /Sticker book/ }).click();
+  await expect(page.locator(".sticker")).toHaveCount(14);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: /My bird/ }).click();
+  await page.getByRole("button", { name: /Peacock colours/ }).click();
+  await expect(page.getByRole("button", { name: /Peacock colours/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: /Journey/ }).click();
+  await expect(page.locator(".level-card")).toHaveCount(4);
+  await page.getByRole("button", { name: /Sankranti Skies/ }).click();
+  await expect(page.locator("#hud.active")).toBeVisible();
+  await page.waitForTimeout(2500);
+  await shot(page, "13-sankranti");
+  await page.evaluate(() => { (window as any).pankh.game.bird.z = -795; });
+  await expect(page.locator(".postcard")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".postcard")).toContainText("ಮಕರ ಸಂಕ್ರಾಂತಿ");
+  await page.waitForTimeout(1500);
+  await shot(page, "14-postcard");
 });
 
 test("settings, one-switch channel and accessibility toggles", async ({ page }) => {

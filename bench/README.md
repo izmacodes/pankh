@@ -1,6 +1,6 @@
 # bench/ — measured numbers only
 
-Nothing in this folder is typed by hand. Every file is produced by a script **on the team's Intel laptop**
+Nothing in this folder is typed by hand. Every file is produced by a script on the Intel AI PC used for the demo
 and records the machine, OpenVINO version and device names.
 
 | File | Produced by | What it shows |

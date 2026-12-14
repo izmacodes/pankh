@@ -1,7 +1,7 @@
 /**
  * ABILITY DISCOVERY — "the game that learns your body".
  *
- * A ~38 s warm-up of 8 prompts. Each prompt = rest → move → rest → move (two repetitions;
+ * A ~45 s warm-up of 8 prompts (≈ 67 s at the relaxed pace). Each prompt = rest → move → rest → move (two repetitions;
  * for two-way prompts the 1st move is LEFT/UP and the 2nd is RIGHT/DOWN). All 14 signals are
  * recorded during every prompt, so the player may succeed with a movement we did not ask for.
  *
@@ -28,19 +28,25 @@ export interface Prompt {
 }
 
 export const PROMPTS: Prompt[] = [
-  { id: "turn",   icon: "↔", move: ["Turn your head LEFT", "Now turn RIGHT"], twoWay: true, axis: "x", expects: ["headYaw", "gazeH"] },
-  { id: "nod",    icon: "↕", move: ["Look UP", "Now look DOWN"], twoWay: true, axis: "y", expects: ["headPitch"] },
+  { id: "turn",   icon: "↔", move: ["Turn your head left", "Now turn right"], twoWay: true, axis: "x", expects: ["headYaw", "gazeH"] },
+  { id: "nod",    icon: "↕", move: ["Look up", "Now look down"], twoWay: true, axis: "y", expects: ["headPitch"] },
   { id: "brows",  icon: "⌒", move: ["Raise your eyebrows", "Once more — eyebrows up"], twoWay: false, axis: "action", expects: ["browUp", "browOuterL", "browOuterR"] },
-  { id: "mouth",  icon: "○", move: ["Open your mouth", "Open again"], twoWay: false, axis: "action", expects: ["jawOpen"] },
+  { id: "mouth",  icon: "○", move: ["Open your mouth", "Open it again"], twoWay: false, axis: "action", expects: ["jawOpen"] },
   { id: "smile",  icon: "◡", move: ["Give a big smile", "Smile again"], twoWay: false, axis: "action", expects: ["smileL", "smileR"] },
-  { id: "cheeks", icon: "◉", move: ["Puff your cheeks", "Puff again"], twoWay: false, axis: "action", expects: ["cheekPuff"] },
-  { id: "side",   icon: "⇆", move: ["Move your mouth LEFT", "Now mouth RIGHT"], twoWay: true, axis: "x", expects: ["mouthShift"] },
-  { id: "blink",  icon: "◡◡", move: ["Close your eyes… (hold)", "Close them again"], twoWay: false, axis: "action", expects: ["blinkL", "blinkR"] },
+  { id: "cheeks", icon: "◉", move: ["Puff out your cheeks", "Puff them again"], twoWay: false, axis: "action", expects: ["cheekPuff"] },
+  { id: "side",   icon: "⇆", move: ["Move your mouth to the left", "Now to the right"], twoWay: true, axis: "x", expects: ["mouthShift"] },
+  { id: "blink",  icon: "◡◡", move: ["Close your eyes and hold", "Close them once more"], twoWay: false, axis: "action", expects: ["blinkL", "blinkR"] },
 ];
 
-export const PHASE_MS = { rest: 900, move: 1400 };
+/** The instruction is announced during the rest phase; the move phase starts with a "Now!" cue. */
+export type Pace = "standard" | "relaxed";
+export const PACES: Record<Pace, { rest: number; move: number }> = {
+  standard: { rest: 1100, move: 1700 },
+  relaxed: { rest: 1600, move: 2600 },   // for players who need more time to start a movement
+};
+export const PHASE_MS = PACES.standard;
 export const PROMPT_MS = 2 * (PHASE_MS.rest + PHASE_MS.move);
-export const REACTION_SKIP_MS = 220;
+export const REACTION_SKIP_MS = 300;
 
 /** Minimum meaningful amplitude per signal (units: degrees for head, 0..1 for blendshapes). */
 export const MIN_AMP: Record<SignalName, number> = {
@@ -103,17 +109,18 @@ export function pearson(a: number[], b: number[]): number {
   return saa < 1e-12 || sbb < 1e-12 ? 0 : sab / Math.sqrt(saa * sbb);
 }
 
-export function phaseAt(elapsedMs: number, prompts = PROMPTS.length): PhaseInfo {
-  const total = prompts * PROMPT_MS;
-  if (elapsedMs >= total) return { prompt: prompts - 1, rep: 1, kind: "move", progress: 1, elapsedInPhase: PHASE_MS.move, done: true, totalProgress: 1 };
-  const prompt = Math.floor(elapsedMs / PROMPT_MS);
-  let t = elapsedMs - prompt * PROMPT_MS;
-  const segs: [PhaseKind, 0 | 1, number][] = [["rest", 0, PHASE_MS.rest], ["move", 0, PHASE_MS.move], ["rest", 1, PHASE_MS.rest], ["move", 1, PHASE_MS.move]];
+export function phaseAt(elapsedMs: number, prompts = PROMPTS.length, pace: Pace = "standard"): PhaseInfo {
+  const P = PACES[pace], promptMs = 2 * (P.rest + P.move);
+  const total = prompts * promptMs;
+  if (elapsedMs >= total) return { prompt: prompts - 1, rep: 1, kind: "move", progress: 1, elapsedInPhase: P.move, done: true, totalProgress: 1 };
+  const prompt = Math.floor(elapsedMs / promptMs);
+  let t = elapsedMs - prompt * promptMs;
+  const segs: [PhaseKind, 0 | 1, number][] = [["rest", 0, P.rest], ["move", 0, P.move], ["rest", 1, P.rest], ["move", 1, P.move]];
   for (const [kind, rep, dur] of segs) {
     if (t < dur) return { prompt, rep, kind, progress: t / dur, elapsedInPhase: t, done: false, totalProgress: elapsedMs / total };
     t -= dur;
   }
-  return { prompt, rep: 1, kind: "move", progress: 1, elapsedInPhase: PHASE_MS.move, done: false, totalProgress: elapsedMs / total };
+  return { prompt, rep: 1, kind: "move", progress: 1, elapsedInPhase: P.move, done: false, totalProgress: elapsedMs / total };
 }
 
 export class AbilityDiscovery {
@@ -123,17 +130,25 @@ export class AbilityDiscovery {
   private startMs: number | null = null;
   private lastMs = 0;
   readonly prompts = PROMPTS;
+  faceFrames = 0;
+  lostFrames = 0;
+  constructor(public pace: Pace = "standard") {}
 
   start(nowMs: number) { this.startMs = nowMs; }
   get started() { return this.startMs !== null; }
 
-  phase(nowMs: number): PhaseInfo { return phaseAt(this.startMs === null ? 0 : nowMs - this.startMs, this.prompts.length); }
+  phase(nowMs: number): PhaseInfo { return phaseAt(this.startMs === null ? 0 : nowMs - this.startMs, this.prompts.length, this.pace); }
+
+  /** Count frames where the face was missing (quality check: lighting / position). */
+  noFace(nowMs: number) { if (this.startMs !== null && !this.phase(nowMs).done) this.lostFrames++; }
+  get faceRatio() { const n = this.faceFrames + this.lostFrames; return n ? this.faceFrames / n : 1; }
 
   push(frame: SignalFrame, nowMs: number) {
     if (this.startMs === null) return;
     const ph = this.phase(nowMs);
     if (ph.done) return;
     this.lastMs = nowMs;
+    this.faceFrames++;
     const v = SIGNALS.map((s) => frame[s] ?? 0);
     SIGNALS.forEach((_, i) => this.timeline[i].push(v[i]));
     this.samples[ph.prompt][ph.rep][ph.kind === "rest" ? 0 : 1].push({ t: ph.elapsedInPhase, v });
@@ -181,7 +196,7 @@ export class AbilityDiscovery {
         // Onset: time until deviation reaches 80% of the phase peak.
         let peak = 0;
         for (const s of moveS) peak = Math.max(peak, Math.abs(s.v[si] - mr));
-        let t80 = PHASE_MS.move / 1000;
+        let t80 = PACES[this.pace].move / 1000;
         for (const s of moveS) if (Math.abs(s.v[si] - mr) >= 0.8 * peak && peak > 0) { t80 = s.t / 1000; break; }
         return { A, F, t80, ok: rest.length > 2 && move.length > 2 };
       });
@@ -197,7 +212,8 @@ export class AbilityDiscovery {
       const m1 = Math.abs(a1), m2 = Math.abs(a2);
       const R = Math.max(0, 1 - Math.abs(m1 - m2) / Math.max(m1, m2, 1e-9));
       const t80 = (r1.t80 + r2.t80) / 2;
-      const onset = Math.min(1, Math.max(0.3, 1 - Math.max(0, t80 - 0.35) / 1.0));
+      // Onset: reaching 80% of the peak within ~0.6 s is full score; slower is penalised gently (never below 0.4).
+      const onset = Math.min(1, Math.max(0.4, 1 - Math.max(0, t80 - 0.6) / 1.5));
       const usable = bothBig && F >= 3 && R >= 0.35;
       const score = usable ? Math.log1p(F) * R * onset : 0;
       const restVals = [...this.samples[pi][0][0], ...this.samples[pi][1][0]].map((s) => s.v[si]);

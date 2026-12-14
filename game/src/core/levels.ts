@@ -1,13 +1,14 @@
 /**
- * Three skies (MVP): Dawn Fields (tutorial, no fail), Festival City (kite strings + cages),
- * Monsoon Storm (wind gusts, lightning with a photosensitivity-safe option, finale).
+ * Four skies: Dawn Fields (tutorial, no fail), Festival City (kite strings + cages),
+ * Sankranti Skies (daytime kite festival), Monsoon Storm (wind gusts, lightning with a
+ * photosensitivity-safe option, finale).
  * The Spawner generates the track in 40-unit chunks just ahead of the bird using the *current*
  * difficulty, so the dynamic difficulty controller shapes the level as you play.
  */
 import type { DDAParams } from "../adapt/dda";
 import { Rng } from "./rng";
 
-export type ThemeId = "dawn" | "festival" | "monsoon";
+export type ThemeId = "dawn" | "festival" | "sankranti" | "monsoon";
 export interface LevelDef {
   id: number;
   name: string;
@@ -30,7 +31,7 @@ export const LEVELS: LevelDef[] = [
     strings: false, cages: false, gusts: false, lightning: false, seed: 101,
     tutorial: [
       { at: 10, text: "Steer toward the glowing diyas to collect them" },
-      { at: 150, text: "Fly through the wind rings — boost inside for bonus points" },
+      { at: 150, text: "Fly through the wind rings — boost inside them for bonus points" },
       { at: 330, text: "Storm clouds ahead — steer around them" },
       { at: 560, text: "Reach the lantern gate!" },
     ],
@@ -44,7 +45,12 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: 3, name: "Monsoon Storm", subtitle: "Wind gusts and lightning — the finale", theme: "monsoon", length: 880, noFail: false, feathers: 4,
+    id: 3, name: "Sankranti Skies", subtitle: "The kite festival — fly with friendly kites", theme: "sankranti", length: 800, noFail: false, feathers: 4,
+    strings: true, cages: true, gusts: false, lightning: false, seed: 404,
+    tutorial: [{ at: 15, text: "Friendly kites fill the sky — follow their trail of diyas" }],
+  },
+  {
+    id: 4, name: "Monsoon Storm", subtitle: "Wind gusts and lightning — the grand finale", theme: "monsoon", length: 880, noFail: false, feathers: 4,
     strings: true, cages: true, gusts: true, lightning: true, seed: 303,
     tutorial: [{ at: 15, text: "Wind gusts push you sideways — lean against them" }],
   },

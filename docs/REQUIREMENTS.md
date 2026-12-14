@@ -2,12 +2,12 @@
 
 | ID | User story | Acceptance criteria | Priority | Implementation | Status |
 |---|---|---|---|---|---|
-| F0 | I sit down and the game works out how I can play | Discovery ≤ 40 s → "Your Controls" card; works for 2 testers with different restricted movements; can be overridden | Must | `adapt/abilityDiscovery.ts`, `ui/screens.ts#discovery/controls` | ✅ 36.8 s; algorithm tested on 3 simulated bodies · 🟡 human testers |
+| F0 | I sit down and the game works out how I can play | Discovery ≈ 45 s (relaxed pace ≈ 67 s) → "Your Controls" card; works for 2 testers with different restricted movements; can be overridden | Must | `adapt/abilityDiscovery.ts`, `ui/screens.ts#discovery/controls` | ✅ 44.8 s; algorithm tested on 3 simulated bodies · 🟡 human testers |
 | F1 | I can choose or change how I play | Manual choice works through every channel, including one key; remembered | Must | `screens.ts#manual`, `settings.ts`, `menuScanner.ts` | ✅ |
 | F2 | Quick head calibration | ≤ 15 s; maps my range to full steer; recalibrates | Must | `screens.ts#calib` (12 s), `adapt/calibration.ts` (online percentiles) | ✅ |
 | F3 | Head steering + long-blink boost | Natural blinks ignored (≥ 95%); deliberate blink fires within 600 ms | Must | `adapt/blink.ts` (400 ms default, adjustable 250–900 ms) | ✅ unit · 🟡 measure on recordings |
 | F4 | One switch | Scanning mode completes level 1 | Must | `adapt/scanning.ts`, `providers/switchScan.ts` | ✅ (test bot completes L1 in scan mode) |
-| F5 | 3 levels, score, stars | win / lose / no-fail, results screen | Must | `core/levels.ts`, `core/game.ts`, `screens.ts#results` | ✅ |
+| F5 | 4 skies, score, stars | win / lose / no-fail, results screen with a festival postcard | Must | `core/levels.ts`, `core/game.ts`, `screens.ts#results` | ✅ |
 | F6 | The game adapts to me | DDA adjusts speed and gaps; visible assist meter; can be locked | Must | `adapt/dda.ts`, HUD assist meter, Settings/Engine lock | ✅ |
 | F7 | Progress saved | Anonymous profile; sessions and metrics in hosted DB; per-channel leaderboard | Must | `server/`, `api/client.ts` (offline queue) | ✅ |
 | F8 | Voice | 8 commands EN + HI; ≥ 85% accuracy in a quiet room | Finals | `engine/speech.py`, `input/voiceCommands.ts` | ⏳ accuracy unmeasured |

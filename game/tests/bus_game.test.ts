@@ -73,8 +73,8 @@ describe("Game simulation", () => {
     const g = botPlay(0, "scan");
     expect(g.state).toBe("complete");
   });
-  it("Levels 2 and 3 are completable by a good pilot", () => {
-    for (const i of [1, 2]) { const g = botPlay(i, "full3d"); expect(g.state).toBe("complete"); }
+  it("Levels 2, 3 and 4 are completable by a good pilot", () => {
+    for (const i of [1, 2, 3]) { const g = botPlay(i, "full3d"); expect(g.state).toBe("complete"); }
   });
   it("cages free birds that join the flock", () => {
     const g = botPlay(1, "full3d");

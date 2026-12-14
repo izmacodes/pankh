@@ -9,9 +9,9 @@
 | 1:40–2:10 | Intel: Engine panel on the **NPU** (device, ms, Hz, inferences/min), Task Manager NPU graph, CPU↔GPU↔NPU switch, benchmark chart, **Wi-Fi off** still works. |
 | 2:10–2:30 | Impact, architecture, "free, open, offline". Team names. |
 
-Record on the Intel Windows laptop with captions on. Put "measured on …" under any number.
+Record on the Intel AI PC with captions on. Put "measured on …" under any number.
 
-## The 30-second "wow"
+## The one-minute "wow"
 1. A judge sits down with hands in lap and does the warm-up. The card says *Steer: head turn · Height: eyebrows · Boost: long blink*.
 2. A second judge keeps their head still. PANKH picks *mouth sideways + cheeks*: same game, different bodies.
 3. A teammate joins on the keyboard as the charkhi holder (co-op).

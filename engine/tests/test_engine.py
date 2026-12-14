@@ -94,4 +94,5 @@ def test_voice_lexicon():
     assert match_command("daayen")[0] == "right"
     assert match_command("udo")[0] == "boost"
     assert match_command("ऊपर")[0] == "up"
+    assert match_command("ಬಲಕ್ಕೆ")[0] == "right"
     assert match_command("banana") is None

@@ -1,8 +1,8 @@
 /**
  * Deliberate-action detector over a 0..1 "activation" score (eye closure, mouth open, brow raise…).
  * Personal baseline μ,σ of the resting value; active if value > μ + kσ (and above a floor).
- * Fires once if active for ≥ holdMs; refractory period afterwards. Natural blinks (~100–250 ms)
- * are shorter than the default 400 ms hold, so they are ignored.
+ * Fires once, the moment it has been active for holdMs (no need to let go first); refractory period
+ * afterwards. Natural blinks (~100–250 ms) are shorter than the default 400 ms hold, so they are ignored.
  * Also reports `held` for continuous use and `longHold` (≥ pauseMs) used as the universal pause.
  */
 export interface HoldEvent { fired: boolean; active: boolean; longHold: boolean; }
@@ -12,6 +12,7 @@ export class HoldDetector {
   private activeSince: number | null = null;
   private coolUntil = 0;
   private longFired = false;
+  private firedThis = false;
   mu = 0; sd = 0.05;
 
   constructor(
@@ -44,20 +45,19 @@ export class HoldDetector {
       }
       return { fired: false, active: false, longHold: false };
     }
-    const active = v > this.thresholdValue;
+    // Hysteresis: once active, stay active until the value falls well back toward rest.
+    const thr = this.thresholdValue;
+    const active = this.activeSince !== null ? v > this.mu + (thr - this.mu) * 0.6 : v > thr;
     let fired = false, longHold = false;
     if (active) {
-      if (this.activeSince === null) this.activeSince = nowMs;
+      if (this.activeSince === null) { this.activeSince = nowMs; this.firedThis = false; }
       const held = nowMs - this.activeSince;
+      if (held >= this.holdMs && !this.firedThis && nowMs >= this.coolUntil) {
+        fired = true; this.firedThis = true;
+        this.coolUntil = nowMs + this.refractoryMs;
+      }
       if (held >= this.pauseMs && !this.longFired) { longHold = true; this.longFired = true; }
     } else {
-      if (this.activeSince !== null) {
-        const held = nowMs - this.activeSince;
-        if (held >= this.holdMs && held < this.pauseMs && nowMs >= this.coolUntil) {
-          fired = true;
-          this.coolUntil = nowMs + this.refractoryMs;
-        }
-      }
       this.activeSince = null;
       this.longFired = false;
     }

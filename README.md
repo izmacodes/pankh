@@ -3,7 +3,7 @@
 **PANKH is an AI-powered 3D flight game that works out what each player can move and builds the controls around them.**
 Game for Good 2026 · CMRIT × Intel · Track 1 · PS02 *AccessQuest: Gaming Without Barriers*.
 
-You guide a paper-kite bird through Indian skies. You collect diyas, free caged birds and fly through the lantern gate. No player has to fit a controller. A **30-second Ability Discovery** warm-up measures which face movements this player can control reliably. It then maps them to steering and boost. Any movement works: a head turn, eyebrows, mouth, cheeks, a long blink or one eyebrow. A switch, voice, keyboard or audio-first play works too.
+You guide a paper-kite bird through Indian skies. You collect diyas, free caged birds and fly through the lantern gate. No player has to fit a controller. A short **Ability Discovery** warm-up (about 45 seconds, or a relaxed pace with more time per move) measures which face movements this player can control reliably. It then maps them to steering and boost. Any movement works: a head turn, eyebrows, mouth, cheeks, a long blink or one eyebrow. A switch, voice, keyboard or audio-first play works too.
 Face perception runs **on the device**: MediaPipe runs in the browser for the hosted link. On an Intel® Core™ Ultra laptop the **PANKH Edge Engine** runs the same networks through **OpenVINO™ on the NPU**.
 
 | | |
@@ -12,12 +12,10 @@ Face perception runs **on the device**: MediaPipe runs in the browser for the ho
 | 🎬 Demo video | *(YouTube unlisted / Drive link)* |
 | ⚡ Intel path | `engine/` — OpenVINO on NPU / GPU / CPU, live benchmark, motion-aware scheduler |
 
-> **Platform rule.** Organisers require all development, testing and the final demo on **Intel-powered Windows PCs**.
-> Clone the repo onto the team's Intel laptop and follow **[docs/INTEL_LAPTOP_RUNBOOK.md](docs/INTEL_LAPTOP_RUNBOOK.md)** step by step.
 
 ---
 
-## Play in 30 seconds
+## Play in a minute
 
 1. Open the link in Chrome or Edge and allow the camera. Video never leaves the device.
 2. Press **✨ Discover my controls**. Sit back with your hands in your lap and try each move the bird asks for.
@@ -44,18 +42,18 @@ game/     Vite + TypeScript + Three.js game (runs in any browser)
   tests/ e2e/    Vitest unit tests · Playwright browser smoke tests
 server/   FastAPI + SQLAlchemy (PostgreSQL on Neon / SQLite locally) — serves /api and the built game
 engine/   PANKH Edge Engine — Python + OpenVINO (NPU/GPU/CPU), Whisper via OpenVINO GenAI, bench, NNCF INT8
-bench/    measured results only (CSV + charts produced by scripts on the Intel laptop)
+bench/    measured results only (CSV + charts produced by the benchmark scripts)
 docs/     overview, requirements, architecture, API spec, testing, demo script
 ```
 
 ### Feature checklist (status as of 14 Dec 2026)
 
-✅ = built and covered by automated tests · 🟡 = built, needs measurement or testing on the Intel laptop or with people · ⏳ = finals layer
+✅ = built and covered by automated tests · 🟡 = built, needs measurement on Intel hardware or testing with people · ⏳ = finals layer
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | 3D flight game: 3 skies (Dawn Fields no-fail tutorial, Festival City, Monsoon Storm), diyas, rings, cages and flock, clouds, kite strings, gusts, lightning, lantern gate, stars, particles, procedural sound | ✅ (bot pilots finish all 3 levels in tests) · 🟡 FPS on Intel iGPU |
-| 2 | **Ability Discovery** (8 prompts, 36.8 s, 14 signals, Fisher F × repeatability × onset, independence check, greedy assignment, 3→2→1 signal degradation) + **Your Controls** card + override | ✅ algorithm tests · 🟡 at least 5 human testers |
+| 1 | 3D flight game: 4 skies (Dawn Fields no-fail tutorial, Festival City, Sankranti Skies kite festival, Monsoon Storm finale), diyas, rings, cages and flock, clouds, kite strings, gusts, lightning, lantern gate, stars, particles, procedural sound | ✅ (bot pilots finish all 4 skies in tests) · 🟡 FPS on Intel iGPU |
+| 2 | **Ability Discovery** (8 prompts, 44.8 s standard / 67 s relaxed pace, moves announced before each “Now!”, live “I saw that!” feedback, 14 signals, Fisher F × repeatability × onset, independence check, greedy assignment, 3→2→1 signal degradation) + **Your Controls** card + override | ✅ algorithm tests · 🟡 at least 5 human testers |
 | 3 | Head / face-signal control with personal range-of-motion calibration (1€ filter) and deliberate long-blink | ✅ · 🟡 blink detection rate on real recordings |
 | 4 | Adaptive difficulty (target 70% success) with a visible **Assist meter**, lockable; adaptation chart on the results screen | ✅ bots at skill 0.3 / 0.6 / 0.9 |
 | 5 | **OpenVINO Edge Engine**: NPU-first with per-model fallback, live device hot-switch, Engine panel, benchmark, motion-aware scheduler | ✅ verified on CPU · 🟡 **NPU numbers must be measured on Core Ultra** |
@@ -66,7 +64,9 @@ docs/     overview, requirements, architecture, API spec, testing, demo script
 | 10 | Backend: anonymous players, profiles, sessions, metrics, leaderboard ranked within one channel, carer report by share code, offline queue | ✅ 7 API tests + browser E2E |
 | 11 | Voice: Whisper on OpenVINO GenAI (offline, EN + HI lexicon). Browser Web Speech is opt-in and labelled because it may be online | ⏳ needs Whisper export + mic test, accuracy unmeasured |
 | 12 | Rest suggestions (control-signal amplitude drop → slow 15% + prompt). **Off by default and experimental; not a medical measure** | 🟡 claim only after a test log |
-| 13 | INT8 quantisation with NNCF (`engine/quantize.py`) and an FP16-vs-INT8 benchmark row | ⏳ run on the Intel laptop |
+| 13 | INT8 quantisation with NNCF (`engine/quantize.py`) and an FP16-vs-INT8 benchmark row | ⏳ run on Intel hardware |
+| 14 | **Narration in English, हिन्दी and ಕನ್ನಡ** with the most natural Indian voice on the device (e.g. Microsoft Edge natural voices), voice picker, speed, test button; captions in the same language; voice commands in all three languages | ✅ |
+| 15 | Encouragement for every player: friendly cheers ("Shabash!"), comfort after bumps, a **sticker book** of 14 effort-based stickers, **festival postcards** after each sky, **My bird** colours and name | ✅ |
 
 ---
 
@@ -117,8 +117,8 @@ engine\build_exe.bat                     # optional PyInstaller one-folder Windo
 ### Tests
 
 ```bash
-cd game && npx vitest run                 # 42 unit tests: discovery, DDA, calibration, blink, scheduler, bus, game sim
-npx playwright install chromium && npx playwright test   # 3 browser smoke tests against the real API
+cd game && npx vitest run                 # 43 unit tests: discovery, DDA, calibration, blink, scheduler, bus, game sim, voice EN/HI/KN
+npx playwright install chromium && npx playwright test   # 4 browser smoke tests against the real API
 cd .. && python -m pytest server/tests engine/tests      # 15 API + engine tests
 ```
 

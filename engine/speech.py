@@ -13,13 +13,13 @@ from typing import Callable, Optional, Tuple
 import numpy as np
 
 LEXICON = {
-    "left": ["left", "lift", "laft", "baayen", "bayen", "baaye", "बाएं", "बाएँ", "बायें"],
-    "right": ["right", "write", "rite", "daayen", "dayen", "daaye", "दाएं", "दाएँ", "दायें"],
-    "up": ["up", "upper", "upar", "oopar", "ऊपर", "उपर"],
-    "down": ["down", "dawn", "neeche", "niche", "नीचे"],
-    "boost": ["boost", "fast", "faster", "udo", "udd", "uddo", "fly", "उड़ो", "उड़"],
-    "pause": ["pause", "stop", "ruko", "wait", "रुको"],
-    "go": ["go", "start", "chalo", "resume", "play", "चलो"],
+    "left": ["left", "lift", "laft", "baayen", "bayen", "baaye", "बाएं", "बाएँ", "बायें", "eda", "yeda", "ಎಡ", "ಎಡಕ್ಕೆ"],
+    "right": ["right", "write", "rite", "daayen", "dayen", "daaye", "दाएं", "दाएँ", "दायें", "bala", "balakke", "ಬಲ", "ಬಲಕ್ಕೆ"],
+    "up": ["up", "upper", "upar", "oopar", "ऊपर", "उपर", "mele", "melakke", "ಮೇಲೆ", "ಮೇಲಕ್ಕೆ"],
+    "down": ["down", "dawn", "neeche", "niche", "नीचे", "kelage", "ಕೆಳಗೆ"],
+    "boost": ["boost", "fast", "faster", "udo", "udd", "uddo", "fly", "उड़ो", "उड़", "haaru", "haru", "ಹಾರು"],
+    "pause": ["pause", "stop", "ruko", "wait", "रुको", "nillu", "ನಿಲ್ಲು", "nillisu", "ನಿಲ್ಲಿಸು"],
+    "go": ["go", "start", "chalo", "resume", "play", "चलो", "hogu", "shuru", "ಹೋಗು", "ಶುರು"],
 }
 PRIORITY = {"left": 0, "right": 0, "up": 0, "down": 0, "boost": 1, "pause": 2, "go": 3}
 

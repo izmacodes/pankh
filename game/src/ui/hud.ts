@@ -3,6 +3,7 @@ import type { App } from "../main";
 import { $, h, toast } from "./dom";
 import { CHANNEL_LABEL } from "./settings";
 import { describeMapping } from "../adapt/abilityDiscovery";
+import { icon, ic } from "./icons";
 import type { ReadIntent } from "../input/intentBus";
 
 export class Hud {
@@ -24,8 +25,8 @@ export class Hud {
     this.root.append(
       h("div.hud-tl", {},
         e("score", h("div.score", { "aria-label": "Score" }, "0")),
-        e("diyas", h("div.stat", {}, "🪔 0")),
-        e("flock", h("div.stat", {}, "🕊 0")),
+        h("div.stat", { "aria-label": "Diyas collected" }, h("span", { html: icon("diya", 20) }), e("diyas", h("span", {}, "0"))),
+        h("div.stat", { "aria-label": "Birds freed" }, h("span", { html: icon("bird", 20) }), e("flock", h("span", {}, "0"))),
         e("feathers", h("div.feathers", { "aria-label": "Feathers left" }, "")),
       ),
       h("div.hud-tc", {},
@@ -33,9 +34,9 @@ export class Hud {
         h("div.lvlbar", { role: "progressbar", "aria-label": "Level progress" }, e("prog", h("i"))),
       ),
       h("div.hud-tr", {},
-        h("div.chip", { title: how }, `🎮 ${CHANNEL_LABEL[ch]}`),
+        h("div.chip", { title: how }, h("span", { html: icon("gamepad", 18) }), CHANNEL_LABEL[ch]),
         e("eng", h("button.chip.live", { onclick: () => a.engine.toggle(), "aria-label": "Open engine panel" }, "AI")),
-        h("button.btn.small", { onclick: () => a.togglePause(), "aria-label": "Pause" }, "⏸ Pause"),
+        h("button.btn.small", { onclick: () => a.togglePause(), "aria-label": "Pause" }, h("span", { html: icon("pause", 18) }), "Pause"),
       ),
       h("div.hud-l", { "aria-label": "Assist meter" },
         h("div.assist", { title: "Assist: how much the game is helping (adaptive difficulty)" }, e("assist", h("i"))),
@@ -61,15 +62,20 @@ export class Hud {
     this.lastDom = now;
     const a = this.app, g = a.game!, s = g.stats;
     this.els.score.textContent = String(s.score);
-    this.els.diyas.textContent = `🪔 ${s.diyas}/${s.diyasTotal}`;
-    this.els.flock.textContent = `🕊 ${s.freed}${s.cagesTotal ? "/" + s.cagesTotal : ""}`;
-    this.els.feathers.textContent = g.noFail ? "∞ no-fail" : "🪶".repeat(Math.max(0, g.feathers));
+    this.els.diyas.textContent = `${s.diyas}/${s.diyasTotal}`;
+    this.els.flock.textContent = `${s.freed}${s.cagesTotal ? "/" + s.cagesTotal : ""}`;
+    const fk = g.noFail ? "nofail" : String(g.feathers);
+    if (this.els.feathers.dataset.k !== fk) {
+      this.els.feathers.dataset.k = fk;
+      this.els.feathers.innerHTML = g.noFail ? "∞ practice — no fail" : icon("feather", 24).repeat(Math.max(0, g.feathers));
+      this.els.feathers.setAttribute("aria-label", g.noFail ? "Practice sky: you cannot fail" : `${g.feathers} feathers left`);
+    }
     (this.els.prog as HTMLElement).style.width = `${g.progress * 100}%`;
     (this.els.assist as HTMLElement).style.height = `${g.dda.assist * 100}%`;
     this.els.assistLbl.textContent = g.dda.locked ? "ASSIST · LOCKED" : `ASSIST ${Math.round(g.dda.assist * 100)}%`;
     this.els.boost.textContent = g.opt.control === "scan" ? "" : g.boostT > 0 ? "BOOST!" : g.boostCd > 0 ? "boost recharging…" : "boost ready";
     const st = a.engineStats();
-    this.els.eng.textContent = st ? `${st.source === "edge" ? "⚡ " + st.device : "🧠 Browser AI"} · ${st.latP50.toFixed(0)} ms · ${st.rateHz.toFixed(0)} Hz` : (intent.src === "none" ? "⌨ No camera AI in use" : `⌨ ${intent.src}`);
+    this.els.eng.textContent = st ? `${st.source === "edge" ? "Edge " + st.device : "Browser AI"} · ${st.latP50.toFixed(0)} ms · ${st.rateHz.toFixed(0)} Hz` : (intent.src === "none" ? "No camera AI in use" : `Input: ${intent.src}`);
     const out = a.face?.lastOut;
     if (out) (this.els.meter as HTMLElement).style.width = `${Math.round(out.actionLevel * 100)}%`;
     if (g.opt.control === "scan") this.els.scanHint.textContent = `Lane ${["left", "middle", "right"][a.scan.index]} is lit — press to choose`;
@@ -109,13 +115,13 @@ export class Hud {
     root.innerHTML = "";
     root.append(h("div.panel.modal", { style: { margin: "auto", textAlign: "center", width: "min(460px, 100%)" }, role: "dialog", "aria-label": "Paused" },
       h("h2.title", {}, reason === "face" ? "Where did you go?" : "Paused"),
-      h("p.sub", {}, reason === "face" ? "I can't see your face. Come back into view and the game resumes by itself." : "Any channel resumes: Space, hold your switch, “go”, or a long hold of your action."),
+      h("p.sub", {}, reason === "face" ? "I can't see your face. Come back into view and the game resumes by itself." : "Resume with any channel: press Space, hold your switch, say “go”, or hold your action signal."),
       h("div.menu", { style: { gridTemplateColumns: "1fr" } },
-        h("button.btn", { onclick: () => a.togglePause(false) }, h("span.ic", {}, "▶"), "Resume"),
-        h("button.btn", { onclick: () => { a.togglePause(false); a.startLevel(a.levelIdx, a.mode); } }, h("span.ic", {}, "↻"), "Restart level"),
-        h("button.btn", { onclick: () => a.engine.toggle() }, h("span.ic", {}, "⚡"), "Engine panel (Intel)"),
-        h("button.btn", { onclick: () => { a.fatigue.simulated = true; a.togglePause(false); } }, h("span.ic", {}, "🧪"), "Demo: rest suggestion"),
-        h("button.btn", { onclick: () => a.quitToMenu() }, h("span.ic", {}, "⌂"), "Quit to menu"),
+        h("button.btn", { onclick: () => a.togglePause(false) }, ic("play"), "Resume"),
+        h("button.btn", { onclick: () => { a.togglePause(false); a.startLevel(a.levelIdx, a.mode); } }, ic("restart"), "Restart sky"),
+        h("button.btn", { onclick: () => a.engine.toggle() }, ic("bolt"), "Engine panel (Intel)"),
+        h("button.btn", { onclick: () => { a.fatigue.simulated = true; a.togglePause(false); } }, ic("relax"), "Demo: rest suggestion"),
+        h("button.btn", { onclick: () => a.quitToMenu() }, ic("home"), "Quit to menu"),
       ),
     ));
     a.scanner.enabled = a.scanMenusWanted();

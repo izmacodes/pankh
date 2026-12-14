@@ -36,7 +36,7 @@ export class EnginePanel {
     const devs = (a.edge.stats().devices ?? []).length ? a.edge.stats().devices! : ["CPU", "GPU", "NPU"];
     this.root.innerHTML = "";
     this.root.append(
-      h("div.row", { style: { justifyContent: "space-between" } }, h("h2.title", { style: { fontSize: "1.5rem" } }, "⚡ Engine"), h("button.btn.small", { onclick: () => this.toggle(false), "aria-label": "Close engine panel" }, "✕")),
+      h("div.row", { style: { justifyContent: "space-between" } }, h("h2.title", { style: { fontSize: "1.5rem" } }, "Intel Engine"), h("button.btn.small", { onclick: () => this.toggle(false), "aria-label": "Close engine panel" }, "✕")),
       h("p.note", {}, "Perception runs on this device. ", h("b", {}, "0 camera frames"), " and ", h("b", {}, "0 audio"), " leave it — only numeric scores are stored."),
       h("div.row", { style: { justifyContent: "flex-start", margin: "8px 0" } },
         h("span.chip" + (edge ? ".live" : ".warn"), {}, edge ? "Edge Engine connected" : "Edge Engine offline"),
@@ -57,18 +57,18 @@ export class EnginePanel {
       edge
         ? h("div.row", { style: { justifyContent: "flex-start" } }, ...[...new Set([...devs, "AUTO"])].map((d) =>
             h("button.btn.small" + (a.edge.stats().device === d ? ".on" : ""), { onclick: async () => { try { await a.edge.setDevice(d); toast(`Switched inference to ${d}`, "good"); } catch (err) { toast(String((err as Error).message), "warn"); } this.render(); } }, d)))
-        : h("p.note", {}, "Start the Edge Engine on your Intel laptop (", h("span.kbd", {}, "engine\\start_pankh.bat"), ") to run perception with OpenVINO on the Core Ultra NPU, then press Connect."),
+        : h("p.note", {}, "Start the Edge Engine on this Intel AI PC (", h("span.kbd", {}, "engine\\start_pankh.bat"), ") to run perception with OpenVINO on the Core Ultra NPU, then press Connect."),
       h("div.row", { style: { justifyContent: "flex-start", marginTop: "8px" } },
-        !edge ? h("button.btn.small", { onclick: async () => { try { await a.edge.start(); a.edgeUp = true; toast("Edge Engine connected", "good"); } catch { toast("Edge Engine not reachable at " + a.s.engineUrl, "warn"); } this.render(); } }, "🔌 Connect") : null,
+        !edge ? h("button.btn.small", { onclick: async () => { try { await a.edge.start(); a.edgeUp = true; toast("Edge Engine connected", "good"); } catch { toast("Edge Engine not reachable at " + a.s.engineUrl, "warn"); } this.render(); } }, "Connect") : null,
         edge && !usingEdge ? h("button.btn.small", { onclick: () => a.switchSource("edge").then(() => this.render()).catch(() => toast("Could not switch", "warn")) }, "Use Edge for face") : null,
         usingEdge ? h("button.btn.small", { onclick: () => a.switchSource("browser").then(() => this.render()).catch(() => toast("Camera unavailable", "warn")) }, "Use Browser AI") : null,
-        edge ? h("button.btn.small", { onclick: () => this.runBench() }, "📊 Run benchmark") : null,
+        edge ? h("button.btn.small", { onclick: () => this.runBench() }, "Run benchmark") : null,
       ),
       e("bench", h("div")),
       h("h3", {}, "Adaptation"),
       h("div.row", { style: { justifyContent: "flex-start" } },
-        h("button.btn.small", { onclick: () => { a.fatigue.simulated = true; toast("Fatigue simulation armed — a rest suggestion will appear within a second of play", "info"); } }, "🧪 Fatigue sim"),
-        h("button.btn.small" + (a.game?.dda.locked ? ".on" : ""), { onclick: () => { if (a.game) { a.game.dda.locked = !a.game.dda.locked; this.render(); } } }, a.game?.dda.locked ? "🔒 DDA locked" : "🔓 DDA adaptive"),
+        h("button.btn.small", { onclick: () => { a.fatigue.simulated = true; toast("Fatigue simulation armed — a rest suggestion will appear within a second of play", "info"); } }, "Fatigue sim (demo)"),
+        h("button.btn.small" + (a.game?.dda.locked ? ".on" : ""), { onclick: () => { if (a.game) { a.game.dda.locked = !a.game.dda.locked; this.render(); } } }, a.game?.dda.locked ? "Difficulty: locked" : "Difficulty: adaptive"),
       ),
       h("p.note", { style: { marginTop: "14px" } }, "Shortcut: press ", h("span.kbd", {}, "E"), " to open/close. Numbers are measured live, never typed in."),
     );

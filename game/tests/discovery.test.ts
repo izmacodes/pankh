@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { AbilityDiscovery, PROMPTS, PROMPT_MS, phaseAt, assignControls, pearson } from "../src/adapt/abilityDiscovery";
+import { AbilityDiscovery, PROMPTS, PROMPT_MS, PACES, phaseAt, assignControls, pearson } from "../src/adapt/abilityDiscovery";
 import { MappingRuntime } from "../src/adapt/mapping";
 import { PERSONAS, simulatePersona } from "../src/adapt/personas";
 
 describe("Ability Discovery", () => {
-  it("fits in ≤ 40 s", () => { expect(PROMPTS.length * PROMPT_MS).toBeLessThanOrEqual(40000); });
+  it("standard pace takes ≤ 45 s; relaxed pace gives each move ≥ 2.5 s", () => {
+    expect(PROMPTS.length * PROMPT_MS).toBeLessThanOrEqual(45000);
+    expect(PACES.relaxed.move).toBeGreaterThanOrEqual(2500);
+    expect(phaseAt(PROMPTS.length * 2 * (PACES.relaxed.rest + PACES.relaxed.move) - 10, PROMPTS.length, "relaxed").done).toBe(false);
+  });
   it("phase timeline: rest → move → rest → move per prompt", () => {
     expect(phaseAt(0).kind).toBe("rest");
-    expect(phaseAt(1000).kind).toBe("move");
-    expect(phaseAt(1000).rep).toBe(0);
+    expect(phaseAt(1500).kind).toBe("move");
+    expect(phaseAt(1500).rep).toBe(0);
     expect(phaseAt(PROMPT_MS - 10).rep).toBe(1);
     expect(phaseAt(PROMPTS.length * PROMPT_MS + 1).done).toBe(true);
   });

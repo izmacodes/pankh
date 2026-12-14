@@ -27,6 +27,7 @@ export class RangeCalibrator {
     public refitMs = 2000,
     public minSpan = 1e-3,
     public adaptive = true,
+    public minHalfSpan = 0,   // never shrink the range below this (e.g. 60% of what Discovery measured)
   ) { this.state = { ...initial }; }
 
   push(x: number, nowMs = 0) {
@@ -47,6 +48,9 @@ export class RangeCalibrator {
     this.state.centre = this.state.centre * (1 - blend) + med * blend;
     if (hi - med > this.minSpan) this.state.hi = this.state.hi * (1 - blend) + hi * blend;
     if (med - lo > this.minSpan) this.state.lo = this.state.lo * (1 - blend) + lo * blend;
+    // Sitting still for a while must not make steering over-sensitive.
+    this.state.hi = Math.max(this.state.hi, this.state.centre + this.minHalfSpan);
+    this.state.lo = Math.min(this.state.lo, this.state.centre - this.minHalfSpan);
   }
 
   /** Hard-set from a guided calibration (centre + both extremes). */

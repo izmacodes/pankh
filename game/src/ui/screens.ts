@@ -5,13 +5,16 @@ import { barChart, lineChart } from "./charts";
 import { CHANNEL_LABEL, type Channel, type Settings } from "./settings";
 import { LEVELS } from "../core/levels";
 import {
-  AbilityDiscovery, PROMPTS, MODE_LABEL, describeMapping, assignControls, type ControlMapping, type DiscoveryResult, type PhaseInfo, type Prompt,
+  AbilityDiscovery, PROMPTS, PACES, MIN_AMP, MODE_LABEL, type Pace, describeMapping, assignControls, type ControlMapping, type DiscoveryResult, type PhaseInfo, type Prompt,
 } from "../adapt/abilityDiscovery";
 import { SIGNALS, SIGNAL_META, type SignalName } from "../adapt/signals";
 import { percentile } from "../adapt/calibration";
 import type { SourceFrame } from "../input/providers/signalSource";
 import type { GameMode } from "../core/game";
 import { PERSONAS, simulatePersona } from "../adapt/personas";
+import { icon, ic } from "./icons";
+import { T, PROMPT_TEXT, LEVEL_TEXT, LANG_LABEL, tr, type Lang } from "../i18n";
+import { STICKERS, BIRD_PALETTES, loadProgress } from "./progress";
 
 const LOGO = `<svg viewBox="0 0 480 150" aria-hidden="true"><path d="M240 92 C200 20 110 0 30 100 C110 62 190 66 240 132 C290 66 370 62 450 100 C370 0 280 20 240 92Z" fill="#e08a1e"/><line x1="240" y1="70" x2="240" y2="140" stroke="#232069" stroke-width="5"/><circle cx="240" cy="66" r="9" fill="#fff"/></svg>`;
 
@@ -30,90 +33,135 @@ export function saveBest(level: number, stars: number, score: number) {
 export function menu(app: App) {
   const m = app.s.mapping;
   const hasMap = !!m && m.mode !== "none";
+  const prog = loadProgress();
+  const got = Object.keys(prog.stickers).length;
+  const B = (iconName: string, title: string, sub: string | null, onclick: () => void, cls = "") =>
+    h("button.btn" + cls, { onclick }, ic(iconName), h("span", {}, title, sub ? h("small", {}, sub) : null));
+  const langSeg = h("div.seg.lang", { role: "group", "aria-label": "Narration language" });
+  (Object.keys(LANG_LABEL) as Lang[]).forEach((l) => langSeg.append(h("button" + (app.s.lang === l ? ".on" : ""), {
+    lang: l === "en" ? "en" : l, onclick: () => { app.s.lang = l; app.saveSettings(); app.say(T.welcome); app.show("menu"); },
+  }, LANG_LABEL[l])));
   return h("div", { style: { display: "contents" } },
     h("div.logo", { html: LOGO }),
     h("div.logo", {}, h("h1", {}, "PANKH")),
     h("p.tagline", {}, "The game that learns your body. Sit back — PANKH discovers what you can move and builds the controls around you."),
+    h("div.row", { style: { marginBottom: "10px" } }, h("span.note", { html: icon("globe", 18) }), langSeg),
     h("div.menu", { role: "menu" },
-      h("button.btn.primary", { onclick: () => app.show("discovery") }, h("span.ic", {}, "✨"), h("span", {}, "Discover my controls", h("small", {}, "30-second warm-up flight · camera stays on this device"))),
-      hasMap ? h("button.btn", { onclick: () => { app.s.channel = "face"; app.saveSettings(); app.show("controls", null); } }, h("span.ic", {}, "🪪"), h("span", {}, "Fly with my controls", h("small", {}, describeMapping(m!).map((r) => r.how).join(" · ")))) : null,
-      h("button.btn", { onclick: () => app.show("manual") }, h("span.ic", {}, "🎛"), h("span", {}, "Choose how to play", h("small", {}, "Head · eyes · voice · one switch · keys · audio-first"))),
-      h("button.btn", { onclick: () => app.show("coop") }, h("span.ic", {}, "🪁"), h("span", {}, "Kite & Charkhi co-op", h("small", {}, "One steers, one holds the string — win together"))),
-      h("button.btn", { onclick: () => { app.mode = "journey"; app.show("levels"); } }, h("span.ic", {}, "🗺"), h("span", {}, "Journey", h("small", {}, `Playing with: ${CHANNEL_LABEL[app.s.channel]}`))),
-      h("button.btn", { onclick: () => app.show("bodies") }, h("span.ic", {}, "👥"), h("span", {}, "Same game, different bodies", h("small", {}, "See Ability Discovery adapt to 3 players"))),
-      h("button.btn", { onclick: () => app.show("leaderboard") }, h("span.ic", {}, "🏆"), h("span", {}, "Leaderboards", h("small", {}, "Fair: ranked per control channel"))),
-      h("button.btn", { onclick: () => app.show("settings") }, h("span.ic", {}, "⚙"), h("span", {}, "Settings & accessibility")),
-      h("button.btn", { onclick: () => app.engine.toggle(true) }, h("span.ic", {}, "⚡"), h("span", {}, "Intel Engine panel", h("small", {}, app.edgeUp ? "Edge Engine connected (OpenVINO)" : "Browser AI · connect the Edge Engine"))),
-      h("button.btn", { onclick: () => app.show("report") }, h("span.ic", {}, "📈"), h("span", {}, "Carer progress report")),
-      h("button.btn", { onclick: () => app.show("about") }, h("span.ic", {}, "ℹ"), h("span", {}, "About PANKH & privacy")),
+      h("button.btn.primary", { onclick: () => app.show("discovery") }, ic("spark", 30), h("span", {}, "Discover my controls", h("small", {}, "A short warm-up flight · your camera stays on this device"))),
+      hasMap ? B("card", "Fly with my controls", describeMapping(m!).map((r) => r.how).join(" · "), () => { app.s.channel = "face"; app.saveSettings(); app.show("controls", null); }) : null,
+      B("sliders", "Choose how to play", "Head · eyes · voice · one switch · keys · audio-first", () => app.show("manual")),
+      B("kite", "Kite & Charkhi co-op", "One steers, one holds the string — win together", () => app.show("coop")),
+      B("map", "Journey", `Playing with: ${CHANNEL_LABEL[app.s.channel]}`, () => { app.mode = "journey"; app.show("levels"); }),
+      B("brush", "My bird", `${app.s.birdName} · ${BIRD_PALETTES[app.s.birdPalette]?.name ?? "Saffron"}`, () => app.show("mybird")),
+      B("sticker", "Sticker book", `${got} of ${STICKERS.length} stickers`, () => app.show("stickers")),
+      B("people", "Same game, different bodies", "See Ability Discovery adapt to 3 players", () => app.show("bodies")),
+      B("trophy", "Leaderboards", "Fair: ranked per control channel", () => app.show("leaderboard")),
+      B("gear", "Settings & accessibility", "Voice, language, text size, contrast, speed…", () => app.show("settings")),
+      B("bolt", "Intel Engine panel", app.edgeUp ? "Edge Engine connected (OpenVINO)" : "Browser AI · connect the Edge Engine", () => app.engine.toggle(true)),
+      B("chart", "Carer progress report", null, () => app.show("report")),
+      B("info", "About PANKH & privacy", null, () => app.show("about")),
     ),
-    h("p.foot", {}, "Keyboard: Tab / Enter · One switch: turn on menu scanning in Settings · ", h("span.kbd", {}, "E"), " engine panel · ", h("span.kbd", {}, "Shift+C"), " captions"),
+    h("p.foot", {}, "Keyboard: Tab and Enter · One switch: turn on menu scanning in Settings · ", h("span.kbd", {}, "E"), " engine panel · ", h("span.kbd", {}, "Shift+C"), " captions"),
   );
 }
 
 // ------------------------------------------------------------------ Ability Discovery
 export function discovery(app: App) {
   const wrap = h("div", { style: { display: "contents" } });
-  const status = h("p.sub", {}, "Starting your camera… (nothing leaves this device)");
-  wrap.append(backBtn(app), h("h2.title", {}, "Ability Discovery"), status);
-  start();
+  wrap.append(backBtn(app), h("h2.title", {}, "Ability Discovery"));
+  const P = PACES[app.s.pace];
+  const secs = Math.round((PROMPTS.length * 2 * (P.rest + P.move)) / 1000);
+  // 1) Before we start: tips + pace. Starting from a button press also unlocks audio and speech.
+  const paceSeg = h("div.seg", { role: "group", "aria-label": "Pace" });
+  const renderPace = () => {
+    paceSeg.innerHTML = "";
+    (["standard", "relaxed"] as Pace[]).forEach((pc) => paceSeg.append(h("button" + (app.s.pace === pc ? ".on" : ""), {
+      onclick: () => { app.s.pace = pc; app.saveSettings(); app.show("discovery"); },
+    }, pc === "standard" ? "Standard pace" : "Relaxed pace (more time per move)")));
+  };
+  renderPace();
+  const intro = h("div.panel", { style: { width: "min(680px,100%)", textAlign: "center" } },
+    h("p", { style: { fontSize: "1.15rem" } }, `In about ${secs} seconds the bird will ask you to try 8 small moves. PANKH watches which ones you can do comfortably and builds your controls from them.`),
+    h("ul.tips", {},
+      h("li", {}, h("span", { html: icon("bolt", 20) }), "Light on your face; avoid a bright window behind you"),
+      h("li", {}, h("span", { html: icon("head", 20) }), "Camera at eye level, about an arm's length away"),
+      h("li", {}, h("span", { html: icon("relax", 20) }), "If a move is hard, just stay relaxed. That's fine!"),
+      h("li", {}, h("span", { html: icon("eye", 20) }), "The video stays on this device; nothing is recorded"),
+    ),
+    paceSeg,
+    h("div.menu", { style: { gridTemplateColumns: "1fr", marginTop: "14px" } },
+      h("button.btn.primary", { onclick: () => { intro.remove(); start(); } }, ic("spark"), "I'm ready — start")),
+  );
+  wrap.append(intro);
   return wrap;
 
   async function start() {
+    const status = h("p.sub", {}, "Starting your camera…");
+    wrap.append(status);
     try { await app.ensureSource(); }
     catch {
       status.textContent = "";
       wrap.append(h("div.panel", { style: { maxWidth: "620px", textAlign: "center" } },
         h("h3", {}, "I couldn't open the camera"),
-        h("p", {}, "That's okay — you can still play. Allow camera access in the browser bar and try again, or choose another way to play (one switch, keyboard, voice, audio-first)."),
+        h("p", {}, "That's okay — you can still play. Allow camera access (the camera icon in the address bar) and try again, or choose another way to play: one switch, keyboard, voice or audio-first."),
         h("div.row", {}, h("button.btn", { onclick: () => app.show("discovery") }, "Try again"), h("button.btn", { onclick: () => app.show("manual") }, "Other ways to play")),
       ));
       return;
     }
+    status.remove();
     run();
   }
 
   function run() {
-    status.textContent = "Sit comfortably, hands in your lap. Follow the bird's prompts — try each move; if you can't, just stay relaxed. That's fine!";
-    const disc = new AbilityDiscovery();
-    const icon = h("div.prompt-icon", { "aria-hidden": "true" }, "🪁");
-    const text = h("div.prompt-text", { role: "status", "aria-live": "assertive" }, "Get ready…");
+    const lang = app.s.lang;
+    const disc = new AbilityDiscovery(app.s.pace);
+    const icn = h("div.prompt-icon", { html: icon("kite", 84) });
+    const text = h("div.prompt-text", { role: "status", "aria-live": "assertive" }, tr(T.getReady, lang));
     const phase = h("span.phase.rest", {}, "READY");
+    const saw = h("div.saw", { "aria-hidden": "true" }, "");
     const prog = h("i");
     const count = h("p.note", {}, "");
     const cam = h("div.cam-wrap");
     const overlay = h("canvas", { width: 320, height: 240 }) as HTMLCanvasElement;
     if (app.source?.video) cam.append(app.source.video);
-    else cam.append(h("div", { style: { display: "grid", placeItems: "center", height: "100%", color: "#5ce1e6", fontWeight: 800 } }, "⚡ Edge Engine camera (OpenVINO)"));
+    else cam.append(h("div.edge-cam", {}, "Edge Engine camera (OpenVINO)"));
     cam.append(overlay);
     const bars = h("div.sig-bars", { role: "img", "aria-label": "Live face signal strengths" });
     const rows = new Map<SignalName, { el: HTMLElement; bar: HTMLElement; val: HTMLElement }>();
-    for (const s of SIGNALS) {
+    for (const sg of SIGNALS) {
       const bar = h("i"), val = h("span.val", {}, "0");
-      const el = h("div.sig", {}, h("span", {}, SIGNAL_META[s].label), h("div.bar", {}, bar), val);
-      rows.set(s, { el, bar, val }); bars.append(el);
+      const el = h("div.sig", {}, h("span", {}, SIGNAL_META[sg].label), h("div.bar", {}, bar), val);
+      rows.set(sg, { el, bar, val }); bars.append(el);
     }
     wrap.append(h("div.disc", {},
-      h("div", {}, h("div.panel.prompt-card", {}, icon, text, phase, h("div.progress", {}, prog), count), h("div", { style: { height: "14px" } }), cam),
-      h("div.panel", {}, h("h3", { style: { marginTop: 0 } }, "What PANKH sees — 14 face signals"), h("p.note", {}, "Bars show movement away from your resting face. Highlighted = what this prompt asks for."), bars),
+      h("div", {}, h("div.panel.prompt-card", {}, icn, text, phase, saw, h("div.progress", {}, prog), count), h("div", { style: { height: "14px" } }), cam),
+      h("div.panel", {}, h("h3", { style: { marginTop: 0 } }, "What PANKH sees: 14 face signals"), h("p.note", {}, "Bars show movement away from your resting face. The outlined bars are the ones this move asks for."), bars),
     ));
 
-    // Rest statistics for live bars (running mean of 'rest' phases).
     const restSum: Record<string, number> = {}, restN: Record<string, number> = {}, span: Record<string, number> = {};
-    let started = false, lastKey = "", startAt = performance.now() + 3200;
-    app.narrator.say("Let's discover how you like to fly. Sit back and relax. Follow my prompts — and if a move is hard, just rest. That's okay.");
+    let started = false, lastKey = "", introDone = false, faceSince = 0, startAt = 0, sawShown = 0;
+    app.say(T.discIntro).then(() => { introDone = true; });
 
     app.liveSignalsCb = (f: SourceFrame) => {
       const now = performance.now();
-      // Landmark overlay
       const ctx = overlay.getContext("2d")!;
       ctx.clearRect(0, 0, overlay.width, overlay.height);
       if (f.landmarks) { ctx.fillStyle = "#5ce1e6"; for (let i = 0; i < f.landmarks.length; i += 2) { ctx.beginPath(); ctx.arc(f.landmarks[i] * 320, f.landmarks[i + 1] * 240, 2.4, 0, 7); ctx.fill(); } }
-      if (!f.face) { text.textContent = "I can't see your face — move into the camera view"; return; }
+      if (!f.face) {
+        faceSince = 0;
+        if (started) disc.noFace(now);
+        if (!started || now - sawShown > 1500) text.textContent = tr(T.noFace, lang);
+        return;
+      }
+      // 2) Countdown only once the face has been steady for 1 s AND the intro has been spoken.
       if (!started) {
-        const left = Math.ceil((startAt - now) / 1000);
-        text.textContent = left > 0 ? `Starting in ${left}…` : "Go!";
-        if (now >= startAt) { started = true; disc.start(now); }
+        if (!faceSince) faceSince = now;
+        if (introDone && now - faceSince > 1000 && !startAt) { startAt = now + 3000; app.audio.discoveryBeep(false); }
+        if (startAt) {
+          const left = Math.ceil((startAt - now) / 1000);
+          text.textContent = left > 0 ? tr(T.startingIn, lang, { n: left }) : tr(T.now, lang);
+          if (now >= startAt) { started = true; disc.start(now); }
+        } else text.textContent = tr(T.getReady, lang);
       }
       if (started) {
         const ph = disc.phase(now);
@@ -124,29 +172,39 @@ export function discovery(app: App) {
         if (key !== lastKey) { lastKey = key; onPhase(ph, p); }
         prog.style.width = `${ph.totalProgress * 100}%`;
         count.textContent = `Move ${ph.prompt + 1} of ${PROMPTS.length}`;
-        rows.forEach((r, s) => r.el.classList.toggle("expected", p.expects.includes(s)));
-        if (ph.kind === "rest" && ph.elapsedInPhase > 200) for (const s of SIGNALS) { restSum[s] = (restSum[s] ?? 0) + (f.signals[s] ?? 0); restN[s] = (restN[s] ?? 0) + 1; }
+        rows.forEach((r, sg) => r.el.classList.toggle("expected", p.expects.includes(sg)));
+        if (ph.kind === "rest" && ph.elapsedInPhase > 250) for (const sg of SIGNALS) { restSum[sg] = (restSum[sg] ?? 0) + (f.signals[sg] ?? 0); restN[sg] = (restN[sg] ?? 0) + 1; }
       }
-      for (const s of SIGNALS) {
-        const v = f.signals[s] ?? 0, mu = restN[s] ? restSum[s] / restN[s] : v;
+      let expectedMoved = false;
+      const ph = started ? disc.phase(now) : null;
+      for (const sg of SIGNALS) {
+        const v = f.signals[sg] ?? 0, mu = restN[sg] ? restSum[sg] / restN[sg] : v;
         const d = v - mu;
-        span[s] = Math.max(span[s] ?? (s.startsWith("head") ? 15 : 0.5), Math.abs(d));
-        const n = Math.max(-1, Math.min(1, d / span[s]));
-        const r = rows.get(s)!;
+        span[sg] = Math.max(span[sg] ?? (sg.startsWith("head") ? 15 : 0.5), Math.abs(d));
+        const n = Math.max(-1, Math.min(1, d / span[sg]));
+        const r = rows.get(sg)!;
         r.bar.style.left = n < 0 ? `${50 + n * 50}%` : "50%";
         r.bar.style.width = `${Math.abs(n) * 50}%`;
-        r.val.textContent = s.startsWith("head") ? `${v.toFixed(0)}°` : v.toFixed(2);
+        r.val.textContent = sg.startsWith("head") ? `${v.toFixed(0)}°` : v.toFixed(2);
+        if (ph && ph.kind === "move" && PROMPTS[ph.prompt].expects.includes(sg) && Math.abs(d) > MIN_AMP[sg]) expectedMoved = true;
       }
+      // 3) Immediate, positive feedback when the asked-for movement is seen.
+      if (expectedMoved && now - sawShown > 900) { sawShown = now; saw.textContent = "✓ " + tr(T.sawIt, lang); saw.classList.remove("pop"); void saw.offsetWidth; saw.classList.add("pop"); }
     };
 
     function onPhase(ph: PhaseInfo, p: Prompt) {
+      const line = PROMPT_TEXT[p.id][ph.rep];
       if (ph.kind === "rest") {
-        phase.className = "phase rest"; phase.textContent = "RELAX";
-        icon.textContent = "😌"; text.textContent = ph.rep === 0 ? `Next: ${p.move[0].toLowerCase()}` : "Relax…";
+        // Announce the move during the rest phase, so the player is ready when "Now!" comes.
+        phase.className = "phase rest"; phase.textContent = tr(T.getReady, lang).toUpperCase();
+        icn.innerHTML = icon("relax", 84);
+        text.textContent = tr(line, lang);
+        saw.textContent = "";
+        app.say(line);
       } else {
-        phase.className = "phase move"; phase.textContent = "MOVE";
-        icon.textContent = p.icon; text.textContent = p.move[ph.rep];
-        app.narrator.say(p.move[ph.rep].replace("…", "").replace("(hold)", ""));
+        phase.className = "phase move"; phase.textContent = tr(T.now, lang).replace("!", "").toUpperCase();
+        icn.textContent = p.icon;
+        text.textContent = tr(line, lang);
         app.audio.discoveryBeep(true);
       }
     }
@@ -154,39 +212,46 @@ export function discovery(app: App) {
     function finish() {
       app.liveSignalsCb = null;
       const res = disc.analyse();
-      app.audio.gate();
+      app.audio.warmupDone();
       app.setMapping(res.mapping);
       app.s.channel = res.mapping.mode === "none" ? "keys" : "face";
       app.saveSettings();
-      app.show("controls", res);
+      app.say(res.mapping.mode === "none" ? T.discNone : T.discDone);
+      app.unlockSticker("discovery");
+      app.show("controls", res, disc.faceRatio);
     }
   }
 }
 
 // ------------------------------------------------------------------ Your Controls card
-export function controls(app: App, res: DiscoveryResult | null) {
+export function controls(app: App, res: DiscoveryResult | null, faceRatio = 1) {
   const m = app.s.mapping;
   const wrap = h("div", { style: { display: "contents" } });
   wrap.append(backBtn(app));
   if (!m || m.mode === "none") {
     wrap.append(h("div.panel.controls-card", {},
       h("h2.title", {}, "Let's find another way"),
-      h("p", {}, "I couldn't find a face movement that was reliable enough this time (lighting and camera angle matter a lot). You can try again, or play with one switch, the keyboard, voice or audio-first — the game is designed for all of them."),
-      h("div.menu", { style: { gridTemplateColumns: "1fr 1fr" } }, h("button.btn", { onclick: () => app.show("discovery") }, "↻ Try again"), h("button.btn", { onclick: () => app.show("manual") }, "🎛 Other ways to play")),
+      h("p", {}, "I couldn't find a face movement that was reliable enough this time. Light and camera angle matter a lot, so try adding a lamp in front of you. You can also try the relaxed pace, the quick head setup, or play with one switch, keyboard, voice or audio-first — the game is designed for all of them."),
+      faceRatio < 0.75 ? h("p.warn-box", {}, `I could only see your face ${Math.round(faceRatio * 100)}% of the time.`) : null,
+      h("div.menu", { style: { gridTemplateColumns: "1fr 1fr" } },
+        h("button.btn", { onclick: () => { app.s.pace = "relaxed"; app.saveSettings(); app.show("discovery"); } }, ic("restart"), "Try again (relaxed pace)"),
+        h("button.btn", { onclick: () => { app.s.channel = "head"; app.saveSettings(); app.show("calib", "head"); } }, ic("head"), "Quick head setup"),
+        h("button.btn", { onclick: () => app.show("manual") }, ic("sliders"), "Other ways to play")),
     ));
     return wrap;
   }
   const card = h("div.panel.controls-card", {},
     h("h2.title", {}, "Your Controls"),
+    faceRatio < 0.75 ? h("p.warn-box", {}, `I could only see your face ${Math.round(faceRatio * 100)}% of the time. For better results, add light in front of you, raise the camera to eye level, and redo the warm-up.`) : null,
     h("div.mode", {}, MODE_LABEL[m.mode]),
     ...describeMapping(m).map((r, i) => h("div.map-row", { style: { animationDelay: `${i * 0.15}s` } }, h("span", {}, r.role), h("b", {}, r.how))),
     h("p.note", {}, m.mode === "full3d" ? "Three independent signals found → full 3D flight." : m.mode === "lanes2d" ? "Two signals → steer between lanes; height is automatic." : "One reliable signal → lanes light up in turn; use it to choose."),
     h("div.menu", { style: { gridTemplateColumns: "1fr" } },
-      h("button.btn.primary", { onclick: () => { app.s.channel = "face"; app.saveSettings(); app.mode = "journey"; app.show("levels"); } }, h("span.ic", {}, "🕊"), "Fly!"),
+      h("button.btn.primary", { onclick: () => { app.s.channel = "face"; app.saveSettings(); app.mode = "journey"; app.show("levels"); } }, ic("bird", 30), "Fly!"),
     ),
     h("div.row", { style: { marginTop: "10px" } },
-      h("button.btn.small", { onclick: () => app.show("discovery") }, "↻ Redo warm-up"),
-      h("button.btn.small", { onclick: () => override(app, m, res, card) }, "✎ Adjust controls"),
+      h("button.btn.small", { onclick: () => app.show("discovery") }, ic("restart", 20), "Redo warm-up"),
+      res ? h("button.btn.small", { onclick: () => override(app, m, res, card) }, ic("sliders", 20), "Adjust controls") : null,
     ),
   );
   wrap.append(card);
@@ -239,32 +304,47 @@ function override(app: App, m: ControlMapping, res: DiscoveryResult | null, card
 
 // ------------------------------------------------------------------ manual channel choice
 export function manual(app: App) {
+  const go = () => { app.mode = "journey"; app.show("levels"); };
   const pick = async (ch: Channel) => {
     app.s.channel = ch;
     if (ch === "audio") { app.s.audioFirst = true; app.s.beacons = true; app.s.narration = true; }
-    else if (app.s.audioFirst && ch !== "keys") app.s.audioFirst = false;
+    else if (app.s.audioFirst) app.s.audioFirst = false;
+    if (ch === "switch") app.s.scanMenus = true;
     app.saveSettings();
     if (ch === "head" || ch === "eyes") { app.show("calib", ch); return; }
     if (ch === "voice") {
-      const edgeVoice = app.edgeUp && (await app.edge.refreshStatus()).voice;
-      if (!edgeVoice) toast(app.s.browserVoice ? "Using browser speech recognition (may be online)" : "Voice needs the Edge Engine (Whisper, offline) — or enable browser voice in Settings", "warn", 6000);
+      const edgeVoice = app.edgeUp && !!(await app.edge.refreshStatus()).voice;
+      if (!edgeVoice && !app.s.browserVoice) { voiceSetup(); return; }
     }
-    if (ch === "switch") { app.s.scanMenus = true; app.saveSettings(); }
-    app.mode = "journey"; app.show("levels");
+    go();
   };
-  const opt = (ch: Channel, ic: string, title: string, sub: string) => h("button.btn", { onclick: () => pick(ch) }, h("span.ic", {}, ic), h("span", {}, title, h("small", {}, sub)));
-  return h("div", { style: { display: "contents" } }, backBtn(app),
+  const wrap = h("div", { style: { display: "contents" } });
+  function voiceSetup() {
+    wrap.querySelector(".menu")?.remove();
+    wrap.append(h("div.panel.modal", { style: { width: "min(640px,100%)", textAlign: "center" } },
+      h("h3", {}, "Choose a speech engine for voice play"),
+      h("p", {}, "Private option: start the PANKH Edge Engine with voice on this PC (Whisper via OpenVINO, fully offline)."),
+      h("p", {}, "Quick option: your browser's speech recognition. Some browsers send the audio to an online service to understand it."),
+      h("div.menu", { style: { gridTemplateColumns: "1fr" } },
+        h("button.btn", { onclick: () => { app.s.browserVoice = true; app.saveSettings(); go(); } }, ic("mic"), h("span", {}, "Use my browser's speech recognition", h("small", {}, "Works best in Chrome or Edge, in your chosen language"))),
+        h("button.btn", { onclick: () => app.engine.toggle(true) }, ic("bolt"), h("span", {}, "Connect the Edge Engine", h("small", {}, "Run: python engine/main.py --voice"))),
+        h("button.btn", { onclick: () => app.show("manual") }, ic("sliders"), "Pick another way to play")),
+    ));
+  }
+  const opt = (ch: Channel, iconName: string, title: string, sub: string) => h("button.btn", { onclick: () => pick(ch) }, ic(iconName), h("span", {}, title, h("small", {}, sub)));
+  wrap.append(backBtn(app),
     h("h2.title", {}, "Choose how to play"),
-    h("p.sub", {}, "Every action works through every channel. You can change any time."),
+    h("p.sub", {}, "Every action works through every channel. You can change this any time."),
     h("div.menu", {},
-      opt("head", "🙂", "Head + long blink", "Steer with small head turns; boost with a long blink (≤15 s calibration)"),
-      opt("eyes", "👁", "Eyes only", "Lanes light up in turn; a long blink chooses"),
-      opt("voice", "🎤", "Voice", "“left”, “right”, “boost”, “pause” · Hindi: “baayen”, “daayen”, “udo”"),
-      opt("switch", "🔘", "One switch", "Any single key, mouse button or touch · hold to pause"),
-      opt("keys", "⌨", "Keyboard / gamepad", "Arrows or WASD + Space · stick + A"),
-      opt("audio", "🔊", "Audio-first", "3D sound beacons + narration — playable with eyes closed"),
+      opt("head", "head", "Head + long blink", "Steer with small head turns; boost with a long blink (12-second setup)"),
+      opt("eyes", "eye", "Eyes only", "Lanes light up in turn; a long blink chooses"),
+      opt("voice", "mic", "Voice", "English: left, right, boost · हिन्दी: बाएँ, दाएँ, उड़ो · ಕನ್ನಡ: ಎಡ, ಬಲ, ಹಾರು"),
+      opt("switch", "switch", "One switch", "Any single key, mouse button or touch · hold to pause"),
+      opt("keys", "gamepad", "Keyboard / gamepad", "Arrows or WASD + Space · stick + A"),
+      opt("audio", "speaker", "Audio-first", "3D sound beacons + narration — playable with your eyes closed"),
     ),
   );
+  return wrap;
 }
 
 // ------------------------------------------------------------------ guided calibration (head / eyes)
@@ -274,23 +354,24 @@ export function calib(app: App, ch: "head" | "eyes") {
   const prog = h("i");
   wrap.append(backBtn(app, "manual"), h("h2.title", {}, ch === "head" ? "Quick head calibration" : "Eyes-only setup"),
     h("div.panel.prompt-card", { style: { width: "min(560px,100%)" } }, text, h("div.progress", {}, prog)));
-  const steps = ch === "head"
-    ? [["centre", "Look at the middle of the screen"], ["left", "Turn your head LEFT, comfortably"], ["right", "Now turn RIGHT"], ["up", "Look UP"], ["down", "Look DOWN"], ["blink", "Close your eyes for a moment…"]]
-    : [["centre", "Look at the screen and relax your eyes"], ["blink", "Close your eyes for a moment…"]];
-  const STEP_MS = 2000;
+  const L = app.s.lang;
+  const steps: [string, string][] = ch === "head"
+    ? [["centre", tr(T.calibCentre, L)], ["left", tr(PROMPT_TEXT.turn[0], L)], ["right", tr(PROMPT_TEXT.turn[1], L)], ["up", tr(PROMPT_TEXT.nod[0], L)], ["down", tr(PROMPT_TEXT.nod[1], L)], ["blink", tr(PROMPT_TEXT.blink[0], L)]]
+    : [["centre", tr(T.calibEyes, L)], ["blink", tr(PROMPT_TEXT.blink[0], L)]];
+  const STEP_MS = app.s.pace === "relaxed" ? 2800 : 2200;
   const data: Record<string, { yaw: number[]; pitch: number[]; blink: number[] }> = {};
   app.ensureSource().then(() => {
-    const t0 = performance.now() + 1500;
+    const t0 = performance.now() + 2500;
     let lastIdx = -1;
-    app.narrator.say("Quick calibration. Follow the prompts.");
+    app.say(T.calibIntro);
     app.liveSignalsCb = (f) => {
       const now = performance.now();
-      if (now < t0) { text.textContent = "Get comfortable…"; return; }
+      if (now < t0) { text.textContent = tr(T.getReady, L); return; }
       const idx = Math.floor((now - t0) / STEP_MS);
       if (idx >= steps.length) { app.liveSignalsCb = null; done(); return; }
       if (idx !== lastIdx) { lastIdx = idx; text.textContent = steps[idx][1]; app.narrator.say(steps[idx][1]); app.audio.discoveryBeep(true); }
       prog.style.width = `${((now - t0) / (STEP_MS * steps.length)) * 100}%`;
-      if (!f.face || now - t0 - idx * STEP_MS < 500) return; // skip reaction time
+      if (!f.face || now - t0 - idx * STEP_MS < 700) return; // skip reaction time
       const d = (data[steps[idx][0]] ??= { yaw: [], pitch: [], blink: [] });
       d.yaw.push(f.signals.headYaw ?? 0); d.pitch.push(f.signals.headPitch ?? 0);
       d.blink.push(((f.signals.blinkL ?? 0) + (f.signals.blinkR ?? 0)) / 2);
@@ -317,7 +398,8 @@ export function calib(app: App, ch: "head" | "eyes") {
     app.setMapping(m);
     app.s.channel = ch;
     app.saveSettings();
-    toast("Calibrated to your range of motion", "good");
+    toast("Calibrated to your range of movement", "good");
+    app.say(T.calibDone);
     app.mode = "journey"; app.show("levels");
   }
 }
@@ -338,6 +420,7 @@ export function levels(app: App) {
       h("button.level-card." + L.theme, { onclick: () => app.startLevel(i, app.mode), "aria-label": `${L.name}. ${L.subtitle}. Best ${best[L.id]?.stars ?? 0} stars` },
         h("div.stars", {}, "★".repeat(best[L.id]?.stars ?? 0) + "☆".repeat(3 - (best[L.id]?.stars ?? 0))),
         h("h3", {}, `${L.id}. ${L.name}`), h("p", {}, L.subtitle),
+        app.s.lang !== "en" ? h("p.note", { style: { color: "#fff" }, lang: app.s.lang }, `${tr(LEVEL_TEXT[L.id].name, app.s.lang)} — ${tr(LEVEL_TEXT[L.id].sub, app.s.lang)}`) : null,
         best[L.id] ? h("p.note", { style: { color: "#fff" } }, `Best score ${best[L.id].score}`) : null))),
   );
 }
@@ -350,13 +433,13 @@ export function coop(app: App) {
   render();
   const hasFace = !!app.s.mapping && app.s.mapping.mode !== "none";
   return h("div", { style: { display: "contents" } }, backBtn(app),
-    h("h2.title", {}, "🪁 Kite & Charkhi"),
+    h("h2.title", {}, h("span", { html: icon("kite", 34) }), " Kite & Charkhi"),
     h("p.sub", { style: { maxWidth: "720px", textAlign: "center" } }, "Inspired by Makar Sankranti: one player flies the kite (steering), the other holds the charkhi — the string spool — controlling height and boost. Each uses whatever channel suits them. You win together, as equals."),
     h("div.grid2", {},
       h("div.panel", {}, h("h3", {}, "Player 1 · the kite (steer left/right)"),
         h("p", {}, hasFace ? `Face — ${describeMapping(app.s.mapping!)[0]?.how ?? "your discovered controls"}` : "Keys A / D"),
         h("div.row", { style: { justifyContent: "flex-start" } },
-          h("button.btn.small", { onclick: () => app.show("discovery") }, hasFace ? "↻ Rediscover face controls" : "✨ Discover face controls"))),
+          h("button.btn.small", { onclick: () => app.show("discovery") }, hasFace ? "Rediscover face controls" : "Discover face controls"))),
       h("div.panel", {}, h("h3", {}, "Player 2 · the charkhi (height + boost)"), seg),
     ),
     h("div.menu", { style: { width: "min(520px,100%)", marginTop: "18px" } },
@@ -382,8 +465,11 @@ export function results(app: App) {
   const panel = h("div.panel", { style: { width: "min(820px,100%)", textAlign: "center" } },
     h("h2.title", {}, done ? `${g.level.name} complete!` : "Out of feathers"),
     h("div.big-stars", { "aria-label": `${stars} of 3 stars` }, ...starEls),
+    done ? h("div.postcard." + g.level.theme, { lang: app.s.lang },
+      h("div.postcard-stamp", { html: icon(g.level.theme === "sankranti" ? "kite" : g.level.theme === "monsoon" ? "bolt" : g.level.theme === "festival" ? "diya" : "bird", 40) }),
+      h("div", {}, h("b", {}, `Postcard from ${g.level.name}`), h("p", {}, tr(LEVEL_TEXT[g.level.id].postcard, app.s.lang)))) : null,
     h("div.stats-grid", {},
-      cell(String(s.score), "score"), cell(`${s.diyas}/${s.diyasTotal}`, "diyas"), cell(`${s.freed}/${s.cagesTotal}`, "birds freed"),
+      cell(String(s.score), "score"), cell(`${s.diyas}/${s.diyasTotal}`, "diyas"), cell(s.cagesTotal ? `${s.freed}/${s.cagesTotal}` : "–", "birds freed"),
       cell(`${s.rings}/${s.ringsTotal}`, "wind rings"), cell(String(s.maxCombo), "best combo"), cell(`${(s.timeMs / 1000).toFixed(0)} s`, "flight time"),
       cell(Number.isFinite(rt) ? `${rt.toFixed(0)} ms` : "–", "reaction (approx.)"), cell(lat ? `${lat.latP50.toFixed(0)} ms` : "–", "AI latency p50"),
     ),
@@ -393,10 +479,12 @@ export function results(app: App) {
     lb,
     h("div.menu", { style: { marginTop: "12px" } },
       done && app.levelIdx < LEVELS.length - 1 ? h("button.btn.primary", { onclick: () => app.startLevel(app.levelIdx + 1, app.mode) }, "Next sky →") : null,
-      h("button.btn", { onclick: () => app.startLevel(app.levelIdx, app.mode) }, h("span.ic", {}, "↻"), done ? "Fly again" : "Try again"),
-      h("button.btn", { onclick: () => app.quitToMenu() }, h("span.ic", {}, "⌂"), "Menu"),
+      h("button.btn", { onclick: () => app.startLevel(app.levelIdx, app.mode) }, ic("restart"), done ? "Fly again" : "Try again"),
+      h("button.btn", { onclick: () => app.show("stickers") }, ic("sticker"), "Sticker book"),
+      h("button.btn", { onclick: () => app.quitToMenu() }, ic("home"), "Menu"),
     ),
   );
+  if (done) setTimeout(() => { if (app.screen === "results") app.narrator.say(tr(LEVEL_TEXT[g.level.id].postcard, app.s.lang), false); }, 2600);
   requestAnimationFrame(() => {
     const hst = g.dda.history;
     lineChart(ddaC, [{ label: "difficulty", color: "#e08a1e", values: hst.map((x) => x.d) }, { label: "success rate", color: "#5ce1e6", values: hst.map((x) => x.r) }], { min: 0, max: 1, target: 0.7, xLabel: "time →" });
@@ -434,6 +522,7 @@ export function settings(app: App) {
     h("h2.title", {}, "Settings & accessibility"),
     h("p.sub", {}, "Follows the Game Accessibility Guidelines (basic + intermediate). Everything is saved on this device and to your anonymous profile."),
     h("div.set-grid", {},
+      voicePanel(app),
       h("div.panel", {}, h("h3", {}, "Seeing"),
         toggle("contrast", "High contrast", "Bold outlines on obstacles, stronger colours"),
         toggle("colorSafe", "Colour-blind-safe palette"),
@@ -453,6 +542,9 @@ export function settings(app: App) {
         range("assist", "Aim assist (magnet)", 0, 2, 0.1, "×"),
         toggle("ddaLocked", "Lock difficulty", "Turn off adaptive difficulty"),
         range("blinkMs", "Long-blink length", 250, 900, 25, " ms", "Natural blinks are shorter and are ignored"),
+        h("div.set", {}, h("label", {}, "Warm-up pace", h("small", {}, "Relaxed gives more time for each move")), (() => {
+          const sel = h("select.text", { "aria-label": "Warm-up pace" }, h("option", { value: "standard", selected: s.pace === "standard" }, "Standard"), h("option", { value: "relaxed", selected: s.pace === "relaxed" }, "Relaxed")) as HTMLSelectElement;
+          sel.onchange = () => { s.pace = sel.value as Pace; save(); }; return sel; })()),
         range("scanMs", "Scan speed", 600, 3000, 100, " ms", "Time each lane / menu item stays lit"),
         toggle("scanMenus", "Menu scanning", "Menus step automatically; any action selects"),
         toggle("restSuggestions", "Rest suggestions (experimental)", "Slows the game and suggests a rest when your control signal weakens. Not a medical measure.")),
@@ -545,7 +637,7 @@ export function about(app: App) {
   return h("div", { style: { display: "contents" } }, backBtn(app),
     h("div.panel", { style: { maxWidth: "860px", lineHeight: 1.55 } },
       h("h2.title", {}, "About PANKH"),
-      h("p", {}, "PANKH (पंख, “wings”) is a 3D flight game built for Game for Good 2026 · Track 1 · AccessQuest: Gaming Without Barriers. Instead of asking players to fit a controller, a 30-second warm-up discovers which face movements each person controls reliably and builds their personal control scheme — an application of ability-based design (Wobbrock et al., 2011) to real-time games."),
+      h("p", {}, "PANKH (पंख, “wings”) is a 3D flight game built for Game for Good 2026 · Track 1 · AccessQuest: Gaming Without Barriers. Instead of asking players to fit a controller, a short warm-up (about 45 seconds) discovers which face movements each person controls reliably and builds their personal control scheme — an application of ability-based design (Wobbrock et al., 2011) to real-time games."),
       h("h3", {}, "Where the AI is — honestly"),
       h("ul", {},
         h("li", {}, h("b", {}, "Neural (pretrained): "), "face landmarks & blendshapes (MediaPipe Face Landmarker in the browser; the same models run through OpenVINO™ in the Edge Engine on the Intel® Core™ Ultra NPU), and Whisper speech commands via OpenVINO GenAI."),
@@ -555,8 +647,75 @@ export function about(app: App) {
       h("h3", {}, "Not a medical device"),
       h("p", {}, "PANKH can make movement practice more engaging and shows play metrics. It does not diagnose or treat anything."),
       h("h3", {}, "Limitations"),
-      h("ul", {}, h("li", {}, "Webcam perception degrades in low light; bring a lamp."), h("li", {}, "Very limited facial movement (e.g. late-stage ALS) may need eye-tracking hardware — one-switch mode works with any assistive switch."), h("li", {}, "Hindi voice accuracy must be measured on your hardware before being claimed.")),
+      h("ul", {}, h("li", {}, "Face tracking works less well in low light — add a lamp in front of you."), h("li", {}, "Very limited facial movement (e.g. late-stage ALS) may need eye-tracking hardware — one-switch mode works with any assistive switch."), h("li", {}, "Hindi voice accuracy must be measured on your hardware before being claimed.")),
       h("h3", {}, "Credits & licences"),
       h("p.note", {}, "Three.js (MIT) · MediaPipe Tasks Vision & Face Landmarker model (Apache-2.0) · OpenVINO™, OpenVINO GenAI, NNCF (Apache-2.0) · Whisper (MIT) · PANKH source: MIT."),
     ));
+}
+
+// ------------------------------------------------------------------ voice & language panel
+function voicePanel(app: App) {
+  const s = app.s;
+  const box = h("div.panel", {}, h("h3", {}, "Voice & language"));
+  const render = () => {
+    box.querySelectorAll(".dyn").forEach((e) => e.remove());
+    const lang = h("select.text", { "aria-label": "Narration language" }, ...(Object.keys(LANG_LABEL) as Lang[]).map((l) => h("option", { value: l, selected: s.lang === l }, LANG_LABEL[l]))) as HTMLSelectElement;
+    lang.onchange = () => { s.lang = lang.value as Lang; s.voiceName = ""; app.saveSettings(); render(); app.say(T.testVoice); };
+    const cands = app.narrator.candidates(s.lang);
+    const voice = h("select.text", { "aria-label": "Voice", style: { maxWidth: "230px" } },
+      h("option", { value: "", selected: !s.voiceName }, cands[0] ? `Automatic (${short(cands[0].name)})` : "Automatic"),
+      ...cands.map((v) => h("option", { value: v.name, selected: s.voiceName === v.name }, `${short(v.name)} · ${v.lang}${v.localService ? "" : " · online"}`))) as HTMLSelectElement;
+    voice.onchange = () => { s.voiceName = voice.value; app.saveSettings(); app.say(T.testVoice); };
+    const rate = h("input", { type: "range", min: 0.7, max: 1.2, step: 0.05, value: String(s.voiceRate), "aria-label": "Speaking speed" }) as HTMLInputElement;
+    rate.onchange = () => { s.voiceRate = Number(rate.value); app.saveSettings(); app.say(T.testVoice); };
+    box.append(
+      h("div.set.dyn", {}, h("label", {}, "Narration language", h("small", {}, "Spoken guidance and its captions")), lang),
+      h("div.set.dyn", {}, h("label", {}, "Voice", h("small", {}, cands.length ? `${cands.length} voice${cands.length === 1 ? "" : "s"} found for this language` : "No voice for this language on this device")), voice),
+      h("div.set.dyn", {}, h("label", {}, "Speaking speed"), rate),
+      h("div.set.dyn", {}, h("label", {}, "Hear a sample"), h("button.btn.small", { onclick: () => app.say(T.testVoice) }, ic("speaker", 20), "Test voice")),
+      cands.length ? "" : h("p.warn-box.dyn", {}, `No ${LANG_LABEL[s.lang]} voice is installed, so captions will still appear in ${LANG_LABEL[s.lang]}. For a natural Indian voice: open PANKH in Microsoft Edge, or add one in Windows Settings → Time & language → Speech → Add voices.`),
+      h("p.note.dyn", {}, "PANKH picks the most natural Indian voice available. In Microsoft Edge the natural voices are online: only the game's own sentences are sent, never your voice or camera."),
+    );
+  };
+  render();
+  speechSynthesis?.addEventListener?.("voiceschanged", () => { if (box.isConnected) render(); });
+  return box;
+}
+const short = (n: string) => n.replace(/^Microsoft /, "").replace(/ Online \(Natural\)/, " (Natural)").replace(/ - .*$/, "");
+
+// ------------------------------------------------------------------ sticker book
+export function stickers(app: App) {
+  const prog = loadProgress();
+  const got = Object.keys(prog.stickers).length;
+  return h("div", { style: { display: "contents" } }, backBtn(app),
+    h("h2.title", {}, "Sticker book"),
+    h("p.sub", {}, `${got} of ${STICKERS.length} collected · ${prog.diyas} diyas lit · ${prog.freed} birds freed`),
+    h("div.stickers", {}, ...STICKERS.map((st) => {
+      const on = !!prog.stickers[st.id];
+      return h("div.sticker" + (on ? ".on" : ""), { style: { "--c": st.color }, "aria-label": `${st.name}: ${st.desc}. ${on ? "Collected" : "Not yet"}` },
+        h("div.sticker-face", { html: icon(st.icon, 44) }), h("b", {}, st.name), h("small", {}, on ? st.desc : `Not yet · ${st.desc}`));
+    })),
+  );
+}
+
+// ------------------------------------------------------------------ my bird
+export function mybird(app: App) {
+  const name = h("input.text", { value: app.s.birdName, maxlength: 16, "aria-label": "Your bird's name" }) as HTMLInputElement;
+  name.onchange = () => { app.s.birdName = name.value.trim() || "Pankh"; app.saveSettings(); };
+  const grid = h("div.palettes");
+  const render = () => {
+    grid.innerHTML = "";
+    BIRD_PALETTES.forEach((p, i) => grid.append(h("button.palette" + (app.s.birdPalette === i ? ".on" : ""), {
+      onclick: () => { app.s.birdPalette = i; app.saveSettings(); app.bird.setPalette(app.world.scene, p.colors); render(); },
+      "aria-label": `${p.name} colours`, "aria-pressed": String(app.s.birdPalette === i),
+    }, h("span.swatches", {}, ...p.colors.map((c) => h("i", { style: { background: "#" + c.toString(16).padStart(6, "0") } }))), p.name)));
+  };
+  render();
+  return h("div", { style: { display: "contents" } }, backBtn(app),
+    h("h2.title", {}, "My bird"),
+    h("p.sub", {}, "Choose your colours — your bird is flying behind this panel."),
+    h("div.panel", { style: { width: "min(640px,100%)" } },
+      h("div.set", {}, h("label", {}, "Name"), name),
+      grid),
+  );
 }

@@ -1,0 +1,19 @@
+import { defineConfig } from "@playwright/test";
+
+// Smoke test against the real stack: FastAPI serves the built game + API (SQLite).
+export default defineConfig({
+  testDir: "e2e",
+  timeout: 90_000,
+  use: {
+    baseURL: "http://127.0.0.1:8011",
+    viewport: { width: 1366, height: 768 },
+    launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
+    permissions: ["camera", "microphone"],
+  },
+  webServer: {
+    command: "cd .. && DATABASE_URL=sqlite:///./server/e2e.db TOKEN_SECRET=e2e ALLOWED_ORIGINS=http://127.0.0.1:8011 ./.venv/bin/uvicorn server.app.main:app --port 8011",
+    url: "http://127.0.0.1:8011/api/health",
+    reuseExistingServer: true,
+    timeout: 60_000,
+  },
+});

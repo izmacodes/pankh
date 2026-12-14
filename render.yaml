@@ -1,0 +1,14 @@
+# Render Blueprint — New → Blueprint → pick this repo. Free plan (cold start ~30–50 s: open the link 2 min before judging).
+services:
+  - type: web
+    name: pankh
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL        # paste the Neon connection string in the dashboard
+        sync: false
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS     # set to your Render URL, e.g. https://pankh.onrender.com
+        sync: false

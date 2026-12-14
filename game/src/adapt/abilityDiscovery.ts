@@ -1,0 +1,294 @@
+/**
+ * ABILITY DISCOVERY — "the game that learns your body".
+ *
+ * A ~38 s warm-up of 8 prompts. Each prompt = rest → move → rest → move (two repetitions;
+ * for two-way prompts the 1st move is LEFT/UP and the 2nd is RIGHT/DOWN). All 14 signals are
+ * recorded during every prompt, so the player may succeed with a movement we did not ask for.
+ *
+ * For every signal and prompt:
+ *   controllability F = (μmove − μrest)² / (σ²move + σ²rest)          (Fisher ratio, per repetition)
+ *   repeatability   R = 1 − ||A1| − |A2|| / max(|A1|, |A2|)          (A = signed amplitude)
+ *   onset factor      = from time-to-80%-of-peak (slow, effortful movements are penalised)
+ *   score             = log(1 + F) · R · onset   (best prompt per signal is kept)
+ * Independence = |Pearson correlation| over the whole session (< 0.5 required between roles).
+ *
+ * Greedy assignment: steer-X ← best two-way signal (or a left/right pair of one-way signals);
+ * action ← best remaining discrete signal; steer-Y ← best remaining independent signal.
+ * Graceful degradation: 3 roles → full 3D, 2 → 2D lanes (auto altitude), 1 → one-signal scanning.
+ */
+import { SIGNALS, SIGNAL_META, type SignalFrame, type SignalName } from "./signals";
+
+export interface Prompt {
+  id: string;
+  icon: string;
+  move: [string, string];   // instruction for move 1 and move 2
+  twoWay: boolean;
+  axis: "x" | "y" | "action";
+  expects: SignalName[];
+}
+
+export const PROMPTS: Prompt[] = [
+  { id: "turn",   icon: "↔", move: ["Turn your head LEFT", "Now turn RIGHT"], twoWay: true, axis: "x", expects: ["headYaw", "gazeH"] },
+  { id: "nod",    icon: "↕", move: ["Look UP", "Now look DOWN"], twoWay: true, axis: "y", expects: ["headPitch"] },
+  { id: "brows",  icon: "⌒", move: ["Raise your eyebrows", "Once more — eyebrows up"], twoWay: false, axis: "action", expects: ["browUp", "browOuterL", "browOuterR"] },
+  { id: "mouth",  icon: "○", move: ["Open your mouth", "Open again"], twoWay: false, axis: "action", expects: ["jawOpen"] },
+  { id: "smile",  icon: "◡", move: ["Give a big smile", "Smile again"], twoWay: false, axis: "action", expects: ["smileL", "smileR"] },
+  { id: "cheeks", icon: "◉", move: ["Puff your cheeks", "Puff again"], twoWay: false, axis: "action", expects: ["cheekPuff"] },
+  { id: "side",   icon: "⇆", move: ["Move your mouth LEFT", "Now mouth RIGHT"], twoWay: true, axis: "x", expects: ["mouthShift"] },
+  { id: "blink",  icon: "◡◡", move: ["Close your eyes… (hold)", "Close them again"], twoWay: false, axis: "action", expects: ["blinkL", "blinkR"] },
+];
+
+export const PHASE_MS = { rest: 900, move: 1400 };
+export const PROMPT_MS = 2 * (PHASE_MS.rest + PHASE_MS.move);
+export const REACTION_SKIP_MS = 220;
+
+/** Minimum meaningful amplitude per signal (units: degrees for head, 0..1 for blendshapes). */
+export const MIN_AMP: Record<SignalName, number> = {
+  headYaw: 4, headPitch: 4, headRoll: 4,
+  browUp: 0.1, browOuterL: 0.1, browOuterR: 0.1,
+  jawOpen: 0.12, mouthShift: 0.08, smileL: 0.12, smileR: 0.12,
+  cheekPuff: 0.1, gazeH: 0.1, blinkL: 0.25, blinkR: 0.25,
+};
+
+export type PhaseKind = "rest" | "move";
+export interface PhaseInfo { prompt: number; rep: 0 | 1; kind: PhaseKind; progress: number; elapsedInPhase: number; done: boolean; totalProgress: number; }
+
+interface Sample { t: number; v: number[]; }
+
+export interface SignalScore {
+  name: SignalName;
+  F: number; R: number; onset: number; score: number;
+  a1: number; a2: number;
+  restMu: number; restSd: number;
+  twoWay: boolean;
+  bestPrompt: string;
+  usable: boolean;
+}
+
+export type AxisBinding =
+  | { kind: "bidir"; signal: SignalName; restMu: number; amp: number; sign: 1 | -1 }
+  | { kind: "pair"; pos: SignalName; neg: SignalName; restPos: number; ampPos: number; restNeg: number; ampNeg: number }
+  | { kind: "unidir"; signal: SignalName; restMu: number; amp: number };
+
+export interface ActionBinding { signal: SignalName; restMu: number; restSd: number; amp: number; holdMs: number; }
+
+export type ControlMode = "full3d" | "lanes2d" | "scan" | "none";
+
+export interface ControlMapping {
+  mode: ControlMode;
+  x?: AxisBinding;
+  y?: AxisBinding;
+  action?: ActionBinding;
+  source: "discovery" | "manual";
+  createdAt: number;
+}
+
+export interface DiscoveryResult {
+  scores: SignalScore[];
+  correlations: Record<string, number>;
+  mapping: ControlMapping;
+  durationMs: number;
+  samples: number;
+}
+
+const mean = (a: number[]) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
+const variance = (a: number[], m = mean(a)) => (a.length ? a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length : 0);
+
+export function pearson(a: number[], b: number[]): number {
+  const n = Math.min(a.length, b.length);
+  if (n < 3) return 0;
+  const ma = mean(a.slice(0, n)), mb = mean(b.slice(0, n));
+  let sab = 0, saa = 0, sbb = 0;
+  for (let i = 0; i < n; i++) { const da = a[i] - ma, db = b[i] - mb; sab += da * db; saa += da * da; sbb += db * db; }
+  return saa < 1e-12 || sbb < 1e-12 ? 0 : sab / Math.sqrt(saa * sbb);
+}
+
+export function phaseAt(elapsedMs: number, prompts = PROMPTS.length): PhaseInfo {
+  const total = prompts * PROMPT_MS;
+  if (elapsedMs >= total) return { prompt: prompts - 1, rep: 1, kind: "move", progress: 1, elapsedInPhase: PHASE_MS.move, done: true, totalProgress: 1 };
+  const prompt = Math.floor(elapsedMs / PROMPT_MS);
+  let t = elapsedMs - prompt * PROMPT_MS;
+  const segs: [PhaseKind, 0 | 1, number][] = [["rest", 0, PHASE_MS.rest], ["move", 0, PHASE_MS.move], ["rest", 1, PHASE_MS.rest], ["move", 1, PHASE_MS.move]];
+  for (const [kind, rep, dur] of segs) {
+    if (t < dur) return { prompt, rep, kind, progress: t / dur, elapsedInPhase: t, done: false, totalProgress: elapsedMs / total };
+    t -= dur;
+  }
+  return { prompt, rep: 1, kind: "move", progress: 1, elapsedInPhase: PHASE_MS.move, done: false, totalProgress: elapsedMs / total };
+}
+
+export class AbilityDiscovery {
+  /** samples[prompt][rep][kind] */
+  private samples: Sample[][][][] = PROMPTS.map(() => [[[], []], [[], []]]);
+  private timeline: number[][] = SIGNALS.map(() => []);
+  private startMs: number | null = null;
+  private lastMs = 0;
+  readonly prompts = PROMPTS;
+
+  start(nowMs: number) { this.startMs = nowMs; }
+  get started() { return this.startMs !== null; }
+
+  phase(nowMs: number): PhaseInfo { return phaseAt(this.startMs === null ? 0 : nowMs - this.startMs, this.prompts.length); }
+
+  push(frame: SignalFrame, nowMs: number) {
+    if (this.startMs === null) return;
+    const ph = this.phase(nowMs);
+    if (ph.done) return;
+    this.lastMs = nowMs;
+    const v = SIGNALS.map((s) => frame[s] ?? 0);
+    SIGNALS.forEach((_, i) => this.timeline[i].push(v[i]));
+    this.samples[ph.prompt][ph.rep][ph.kind === "rest" ? 0 : 1].push({ t: ph.elapsedInPhase, v });
+  }
+
+  /** Feed a whole synthetic/recorded session (used by tests and the demo "simulate" mode). */
+  static fromGenerator(gen: (signal: SignalName, ph: PhaseInfo, prompt: Prompt) => number, hz = 30): AbilityDiscovery {
+    const d = new AbilityDiscovery();
+    d.start(0);
+    const total = PROMPTS.length * PROMPT_MS;
+    for (let t = 0; t < total; t += 1000 / hz) {
+      const ph = phaseAt(t);
+      const f: SignalFrame = {};
+      for (const s of SIGNALS) f[s] = gen(s, ph, PROMPTS[ph.prompt]);
+      d.push(f, t);
+    }
+    return d;
+  }
+
+  analyse(): DiscoveryResult {
+    const scores: SignalScore[] = SIGNALS.map((name, si) => this.scoreSignal(name, si));
+    const correlations: Record<string, number> = {};
+    for (let i = 0; i < SIGNALS.length; i++)
+      for (let j = i + 1; j < SIGNALS.length; j++)
+        correlations[`${SIGNALS[i]}|${SIGNALS[j]}`] = pearson(this.timeline[i], this.timeline[j]);
+    const mapping = assignControls(scores, correlations);
+    return { scores, correlations, mapping, durationMs: this.startMs === null ? 0 : this.lastMs - this.startMs, samples: this.timeline[0].length };
+  }
+
+  private scoreSignal(name: SignalName, si: number): SignalScore {
+    const minAmp = MIN_AMP[name];
+    const eps = (minAmp * minAmp) * 0.02;
+    let best: SignalScore | null = null;
+    const allRest: number[] = [];
+    this.samples.forEach((p) => p.forEach((r) => r[0].forEach((s) => allRest.push(s.v[si]))));
+
+    this.prompts.forEach((prompt, pi) => {
+      const reps = [0, 1].map((rep) => {
+        const rest = this.samples[pi][rep][0].filter((s) => s.t >= REACTION_SKIP_MS).map((s) => s.v[si]);
+        const moveS = this.samples[pi][rep][1];
+        const move = moveS.filter((s) => s.t >= REACTION_SKIP_MS).map((s) => s.v[si]);
+        const mr = mean(rest), mm = mean(move);
+        const A = mm - mr;
+        const F = (A * A) / (variance(move, mm) + variance(rest, mr) + eps);
+        // Onset: time until deviation reaches 80% of the phase peak.
+        let peak = 0;
+        for (const s of moveS) peak = Math.max(peak, Math.abs(s.v[si] - mr));
+        let t80 = PHASE_MS.move / 1000;
+        for (const s of moveS) if (Math.abs(s.v[si] - mr) >= 0.8 * peak && peak > 0) { t80 = s.t / 1000; break; }
+        return { A, F, t80, ok: rest.length > 2 && move.length > 2 };
+      });
+      if (!reps[0].ok || !reps[1].ok) return;
+      const [r1, r2] = reps;
+      const a1 = r1.A, a2 = r2.A;
+      const bothBig = Math.abs(a1) >= minAmp && Math.abs(a2) >= minAmp;
+      const opposite = Math.sign(a1) !== Math.sign(a2);
+      const twoWay = prompt.twoWay && opposite && bothBig;
+      if (!prompt.twoWay && opposite) return;            // one-way prompt must move the same direction twice
+      if (prompt.twoWay && !opposite && SIGNAL_META[name].bidir) return; // two-way signal must reverse
+      const F = (r1.F + r2.F) / 2;
+      const m1 = Math.abs(a1), m2 = Math.abs(a2);
+      const R = Math.max(0, 1 - Math.abs(m1 - m2) / Math.max(m1, m2, 1e-9));
+      const t80 = (r1.t80 + r2.t80) / 2;
+      const onset = Math.min(1, Math.max(0.3, 1 - Math.max(0, t80 - 0.35) / 1.0));
+      const usable = bothBig && F >= 3 && R >= 0.35;
+      const score = usable ? Math.log1p(F) * R * onset : 0;
+      const restVals = [...this.samples[pi][0][0], ...this.samples[pi][1][0]].map((s) => s.v[si]);
+      const cand: SignalScore = {
+        name, F, R, onset, score, a1, a2,
+        restMu: mean(allRest), restSd: Math.sqrt(variance(restVals)),
+        twoWay, bestPrompt: prompt.id, usable,
+      };
+      if (!best || cand.score > best.score || (best.score === 0 && cand.F > best.F)) best = cand;
+    });
+    return best ?? { name, F: 0, R: 0, onset: 0, score: 0, a1: 0, a2: 0, restMu: mean(allRest), restSd: Math.sqrt(variance(allRest)), twoWay: false, bestPrompt: "-", usable: false };
+  }
+}
+
+export function corrOf(correlations: Record<string, number>, a: SignalName, b: SignalName): number {
+  if (a === b) return 1;
+  return correlations[`${a}|${b}`] ?? correlations[`${b}|${a}`] ?? 0;
+}
+
+const PAIRS: [SignalName, SignalName][] = [["browOuterL", "browOuterR"], ["smileL", "smileR"]];
+
+export function assignControls(scores: SignalScore[], corr: Record<string, number>, holdMs = 400): ControlMapping {
+  const usable = scores.filter((s) => s.usable).sort((a, b) => b.score - a.score);
+  const used = new Set<SignalName>();
+  const indep = (s: SignalName) => [...used].every((u) => Math.abs(corrOf(corr, s, u)) < 0.5);
+  const mapping: ControlMapping = { mode: "none", source: "discovery", createdAt: Date.now() };
+
+  // 1) steer-X: best two-way signal…
+  const bi = usable.find((s) => s.twoWay);
+  if (bi) {
+    mapping.x = { kind: "bidir", signal: bi.name, restMu: bi.restMu, amp: Math.abs(bi.a1), sign: bi.a1 < 0 ? 1 : -1 };
+    used.add(bi.name);
+  } else {
+    // …or a left/right pair of one-way signals (e.g. left brow vs right brow).
+    for (const [p, n] of PAIRS) {
+      const sp = usable.find((s) => s.name === p), sn = usable.find((s) => s.name === n);
+      if (sp && sn && Math.abs(corrOf(corr, p, n)) < 0.5) {
+        mapping.x = { kind: "pair", pos: p, neg: n, restPos: sp.restMu, ampPos: Math.abs(sp.a1), restNeg: sn.restMu, ampNeg: Math.abs(sn.a1) };
+        used.add(p); used.add(n);
+        break;
+      }
+    }
+  }
+
+  // 2) action: best remaining discrete signal, independent of steering.
+  const act = usable.find((s) => !used.has(s.name) && !s.twoWay && SIGNAL_META[s.name].discrete && indep(s.name));
+  if (act) {
+    mapping.action = { signal: act.name, restMu: act.restMu, restSd: act.restSd, amp: (Math.abs(act.a1) + Math.abs(act.a2)) / 2, holdMs: act.name.startsWith("blink") ? holdMs : 250 };
+    used.add(act.name);
+    if (act.name === "blinkL") used.add("blinkR");
+    if (act.name === "blinkR") used.add("blinkL");
+  }
+
+  // 3) steer-Y: best remaining independent signal (two-way preferred, one-way = "hold to climb").
+  if (mapping.x) {
+    const yBi = usable.find((s) => !used.has(s.name) && s.twoWay && indep(s.name));
+    const yUni = usable.find((s) => !used.has(s.name) && !s.twoWay && indep(s.name) && !s.name.startsWith("blink"));
+    const y = yBi ?? yUni;
+    if (y) {
+      mapping.y = y.twoWay
+        ? { kind: "bidir", signal: y.name, restMu: y.restMu, amp: Math.abs(y.a1), sign: y.a1 > 0 ? 1 : -1 }
+        : { kind: "unidir", signal: y.name, restMu: y.restMu, amp: (Math.abs(y.a1) + Math.abs(y.a2)) / 2 };
+      used.add(y.name);
+    }
+  }
+
+  if (mapping.x && mapping.y && mapping.action) mapping.mode = "full3d";
+  else if (mapping.x) { mapping.mode = "lanes2d"; delete mapping.y; }
+  else {
+    // One-signal scanning: the single best discrete signal selects the highlighted lane.
+    const one = mapping.action ?? (usable[0] && { signal: usable[0].name, restMu: usable[0].restMu, restSd: usable[0].restSd, amp: Math.abs(usable[0].a1), holdMs: 250 });
+    if (one) { mapping.action = one; mapping.mode = "scan"; delete mapping.y; }
+  }
+  return mapping;
+}
+
+export function describeMapping(m: ControlMapping): { role: string; how: string }[] {
+  const rows: { role: string; how: string }[] = [];
+  const axisName = (a: AxisBinding) => a.kind === "pair" ? `${SIGNAL_META[a.neg].label} ↔ ${SIGNAL_META[a.pos].label}` : SIGNAL_META[a.signal].label;
+  if (m.mode === "scan") {
+    rows.push({ role: "Steer", how: "Lanes light up in turn" });
+    if (m.action) rows.push({ role: "Choose lane", how: SIGNAL_META[m.action.signal].label });
+    rows.push({ role: "Boost", how: "Automatic" });
+    return rows;
+  }
+  if (m.x) rows.push({ role: "Steer ←→", how: axisName(m.x) });
+  rows.push({ role: "Height", how: m.y ? axisName(m.y) + (m.y.kind === "unidir" ? " (hold to climb)" : "") : "Automatic" });
+  rows.push({ role: "Boost", how: m.action ? SIGNAL_META[m.action.signal].label : "Automatic" });
+  return rows;
+}
+
+export const MODE_LABEL: Record<ControlMode, string> = {
+  full3d: "Full 3D flight", lanes2d: "2D lanes · auto height", scan: "One-signal scanning", none: "No reliable face signal",
+};

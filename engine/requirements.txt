@@ -1,0 +1,12 @@
+# PANKH Edge Engine — runs on the Intel Core Ultra laptop (Windows). Python 3.10–3.12 recommended.
+openvino>=2024.4
+openvino-genai>=2024.4      # Whisper speech commands (optional)
+opencv-python>=4.8
+numpy>=1.24
+fastapi>=0.110
+uvicorn[standard]>=0.27
+psutil>=5.9
+sounddevice>=0.4            # microphone capture for voice (optional)
+# model export / quantisation (only needed once, to prepare models)
+# optimum[openvino]>=1.20
+# nncf>=2.10

@@ -1,0 +1,511 @@
+/**
+ * PANKH — "the game that learns your body".
+ * App orchestrator: input channels → Intent Bus → gameplay; perception (browser MediaPipe or the
+ * OpenVINO Edge Engine) → Ability Discovery / mapping; adaptation (DDA, calibration, rest
+ * suggestions); audio/captions; metrics → API (offline-queued).
+ */
+import "./ui/styles.css";
+import * as THREE from "three";
+import { World } from "./core/scene";
+import { BirdView, CharkhiString, FlockView, LaneMarkers, Particles, animateEntity, makeEntityMesh } from "./core/views";
+import { Game, type GameMode, type GameEvent } from "./core/game";
+import { LEVELS } from "./core/levels";
+import { AudioEngine, Narrator, SpatialBeacons } from "./audio/audio";
+import { IntentBus, type ReadIntent } from "./input/intentBus";
+import { KeyboardProvider } from "./input/providers/keyboard";
+import { GamepadProvider } from "./input/providers/gamepad";
+import { SwitchProvider } from "./input/providers/switchScan";
+import { MediaPipeFaceSource } from "./input/providers/mediapipeFace";
+import { EdgeEngineSource } from "./input/providers/edgeEngine";
+import { FaceChannel } from "./input/providers/faceChannel";
+import { VoiceProvider } from "./input/providers/voice";
+import type { SignalSource, EngineStats } from "./input/providers/signalSource";
+import type { ControlMapping, ControlMode } from "./adapt/abilityDiscovery";
+import { ScanController } from "./adapt/scanning";
+import { FatigueMonitor } from "./adapt/fatigue";
+import { ApiClient, type MetricRow } from "./api/client";
+import { loadSettings, saveSettings, applyA11yClasses, type Settings, type Channel } from "./ui/settings";
+import { MenuScanner } from "./ui/menuScanner";
+import { $, h, toast } from "./ui/dom";
+import * as Screens from "./ui/screens";
+import { EnginePanel } from "./ui/enginePanel";
+import { Hud } from "./ui/hud";
+
+export type ScreenName = "loading" | "menu" | "discovery" | "controls" | "manual" | "calib" | "levels" | "coop" | "playing" | "results" | "settings" | "leaderboard" | "report" | "about" | "bodies";
+
+export class App {
+  canvas = $("#gl") as HTMLCanvasElement;
+  world = new World(this.canvas);
+  bird = new BirdView(this.world.scene);
+  flock = new FlockView(this.world.scene);
+  particles = new Particles(this.world.scene);
+  lanes = new LaneMarkers(this.world.scene);
+  charkhi = new CharkhiString(this.world.scene);
+  audio = new AudioEngine();
+  beacons = new SpatialBeacons(this.audio);
+  narrator = new Narrator();
+  s: Settings = loadSettings();
+  api = new ApiClient();
+  bus = new IntentBus();
+  edge: EdgeEngineSource;
+  edgeUp = false;
+  source?: SignalSource;
+  face?: FaceChannel;
+  voice?: VoiceProvider;
+  scanner = new MenuScanner($("#ui"));
+  scan = new ScanController();
+  fatigue = new FatigueMonitor();
+  hud = new Hud(this);
+  engine: EnginePanel;
+  game?: Game;
+  views = new Map<number, THREE.Object3D>();
+  screen: ScreenName = "loading";
+  levelIdx = 0;
+  mode: GameMode = "journey";
+  session?: string;
+  private metricBuf: MetricRow[] = [];
+  private lastMetric = 0;
+  private lastFlush = 0;
+  private pausedByFace = false;
+  private finishing?: Game;
+  private menuBird = { x: 0, y: 1.2, z: 0 };
+  private last = performance.now();
+  fps = 60;
+  private fpsAcc = 0; private fpsN = 0; private lowFpsFor = 0;
+  private blinkState = false;
+  private blinkCount = 0;
+  liveSignalsCb: ((f: import("./input/providers/signalSource").SourceFrame) => void) | null = null;
+  inputsFor: Channel | null = null;
+
+  constructor() {
+    this.edge = new EdgeEngineSource(this.s.engineUrl);
+    this.engine = new EnginePanel(this);
+    applyA11yClasses(this.s);
+    this.applyAudioSettings();
+    this.audio.onCaption = (t, k) => this.caption(t, k);
+    this.narrator.onSpeak = (t) => this.caption(`🗣 ${t}`, "say");
+    this.world.glow = this.s.glow;
+    this.world.photosafe = this.s.photosafe;
+    this.world.reducedMotion = this.s.reducedMotion;
+    this.edge.onVoice((v) => { this.voice?.hear(v.text, v.cmd); });
+    this.edge.onStatus((up) => { this.edgeUp = up; this.engine.refresh(); if (!up && this.source === this.edge) this.fallbackToBrowser(); });
+    addEventListener("keydown", (e) => {
+      if (e.code === "KeyE" && (e.target as HTMLElement)?.tagName !== "INPUT" && this.screen !== "discovery") this.engine.toggle();
+      if (e.code === "KeyC" && e.shiftKey) this.toggleCaptions();
+    });
+    const unlock = () => this.audio.unlock();
+    addEventListener("pointerdown", unlock); addEventListener("keydown", unlock);
+    this.boot();
+    requestAnimationFrame((t) => this.frame(t));
+  }
+
+  private async boot() {
+    // Probe the local Edge Engine (Intel path) and the API in parallel; neither is required to play.
+    const [edge] = await Promise.all([EdgeEngineSource.probe(this.s.engineUrl), this.api.health()]);
+    this.edgeUp = edge;
+    if (edge) this.edge.start().then(() => { this.edgeUp = true; this.engine.refresh(); }).catch(() => { this.edgeUp = false; });
+    const handle = this.api.player?.handle ?? `Kite-${Math.floor(1000 + Math.random() * 9000)}`;
+    this.api.ensurePlayer(handle).then(async (p) => {
+      if (!p) return;
+      const prof = await this.api.loadProfile();
+      if (prof?.calibration && !this.s.mapping) { this.s.mapping = prof.calibration; saveSettings(this.s); }
+    });
+    this.show("menu");
+  }
+
+  // ---------------------------------------------------------------- screens
+  show(name: ScreenName, ...args: unknown[]) {
+    const root = $("#screen");
+    if (this.screen === "discovery" && name !== "discovery") this.liveSignalsCb = null;
+    this.screen = name;
+    root.className = "screen active";
+    root.innerHTML = "";
+    this.hud.show(name === "playing");
+    if (name !== "playing") {
+      const el = (Screens as any)[name]?.(this, ...args) as HTMLElement | undefined;
+      if (el) root.append(el);
+      if (name === "menu" || name === "levels") this.world.setTheme(name === "levels" ? (LEVELS[this.levelIdx].theme) : "menu");
+    } else root.className = "screen";
+    this.scanner.enabled = this.scanMenusWanted();
+    this.scanner.periodMs = this.s.scanMs;
+    this.scanner.reset();
+    const first = root.querySelector<HTMLElement>("h1, h2, .title");
+    if (first) { first.setAttribute("tabindex", "-1"); first.focus({ preventScroll: true }); }
+  }
+
+  scanMenusWanted() {
+    return this.s.scanMenus || this.s.channel === "switch" || this.s.channel === "eyes" || (this.s.channel === "face" && this.s.mapping?.mode === "scan");
+  }
+
+  caption(text: string, kind = "") {
+    if (!this.s.captions) return;
+    const box = $("#captions");
+    const d = h("div." + (kind || "info"), {}, text);
+    box.append(d);
+    while (box.children.length > 3) box.firstElementChild?.remove();
+    setTimeout(() => d.remove(), 3200);
+  }
+  toggleCaptions() { this.s.captions = !this.s.captions; saveSettings(this.s); toast(`Captions ${this.s.captions ? "on" : "off"}`); }
+
+  applyAudioSettings() {
+    this.audio.setVolume(this.s.volume); this.audio.setMusic(this.s.music);
+    this.narrator.enabled = this.s.narration || this.s.audioFirst;
+    this.beacons.enabled = this.s.beacons || this.s.audioFirst;
+  }
+
+  saveSettings() {
+    saveSettings(this.s);
+    applyA11yClasses(this.s);
+    this.applyAudioSettings();
+    this.world.glow = this.s.glow; this.world.photosafe = this.s.photosafe; this.world.reducedMotion = this.s.reducedMotion;
+    this.scan.periodMs = this.s.scanMs;
+    if (this.face?.runtime) this.face.runtime.holdMs = this.s.blinkMs;
+    this.api.saveProfile({ channel: this.dbChannel(), calibration: this.s.mapping, a11y: this.a11yProfile() });
+  }
+
+  a11yProfile() {
+    const s = this.s;
+    return { speed: s.speed, contrast: s.contrast, captions: s.captions, reduced_motion: s.reducedMotion, blink_ms: s.blinkMs, assist: s.assist, audio_first: s.audioFirst, photosafe: s.photosafe, text_scale: s.textScale };
+  }
+  dbChannel(): string { return this.s.channel; }
+
+  // ---------------------------------------------------------------- perception
+  /** Start face perception: Edge Engine (OpenVINO on Intel NPU) if running, else browser MediaPipe. */
+  async ensureSource(): Promise<SignalSource> {
+    if (this.source) return this.source;
+    if (this.s.preferEdge && (this.edgeUp || (await EdgeEngineSource.probe(this.s.engineUrl)))) {
+      try {
+        if (!this.edge.connected) await this.edge.start();
+        this.edgeUp = true;
+        this.source = this.edge;
+        toast("Using the PANKH Edge Engine (OpenVINO) for face perception", "good");
+      } catch { /* fall through */ }
+    }
+    if (!this.source) {
+      const mp = new MediaPipeFaceSource();
+      await mp.start(); // throws if camera denied
+      this.source = mp;
+    }
+    this.bindFace(this.source);
+    this.engine.refresh();
+    return this.source;
+  }
+
+  private bindFace(src: SignalSource) {
+    const prevMapping = this.face?.runtime?.mapping ?? this.s.mapping;
+    this.face = new FaceChannel(src, null);
+    if (prevMapping) this.face.setMapping(prevMapping);
+    this.face.onLost = (lost) => this.onFaceLost(lost);
+    src.onFrame((f) => {
+      this.face!.frame(f);
+      this.liveSignalsCb?.(f);
+      // Natural blink counting for metrics (both eyes > 0.5).
+      const b = ((f.signals.blinkL ?? 0) + (f.signals.blinkR ?? 0)) / 2 > 0.5;
+      if (b && !this.blinkState) { this.blinkCount++; if (this.game) this.fatigue.blink(this.game.stats.timeMs); }
+      this.blinkState = b;
+    });
+  }
+
+  private async fallbackToBrowser() {
+    if (this.source !== this.edge) return;
+    toast("Edge Engine disconnected — switching to in-browser AI", "warn");
+    this.source = undefined;
+    try { await this.ensureSource(); if (this.inputsFor) this.configureInputs(this.inputsFor, true); } catch { toast("Camera unavailable — use keyboard or switch", "warn"); }
+  }
+
+  async switchSource(to: "edge" | "browser") {
+    const old = this.source;
+    if (to === "edge") {
+      await this.edge.start(); this.edgeUp = true;
+      if (old && old !== this.edge) old.stop();
+      this.source = this.edge;
+    } else {
+      if (old === this.edge) { /* keep ws for voice/bench */ }
+      const mp = new MediaPipeFaceSource(); await mp.start();
+      this.source = mp;
+    }
+    this.bindFace(this.source);
+    if (this.inputsFor) this.configureInputs(this.inputsFor, true);
+    this.engine.refresh();
+  }
+
+  setMapping(m: ControlMapping | null) {
+    this.s.mapping = m;
+    this.face?.setMapping(m);
+    if (this.face?.runtime) this.face.runtime.holdMs = this.s.blinkMs;
+    this.saveSettings();
+  }
+
+  // ---------------------------------------------------------------- inputs
+  controlModeFor(ch: Channel): ControlMode {
+    switch (ch) {
+      case "face": return this.s.mapping?.mode && this.s.mapping.mode !== "none" ? this.s.mapping.mode : "full3d";
+      case "eyes": case "switch": return "scan";
+      case "voice": return "lanes2d";
+      default: return "full3d";
+    }
+  }
+
+  /** Wire the Intent Bus for a channel. Keyboard & gamepad stay available for helpers in single player. */
+  configureInputs(ch: Channel, keepFace = false) {
+    this.bus.stopAll();
+    this.bus.coop = ch === "coop";
+    this.inputsFor = ch;
+    if (!keepFace) { /* face provider is recreated below if needed */ }
+    if (ch === "coop") {
+      const p1Face = !!(this.face && this.s.mapping);
+      if (p1Face && this.face) { this.face.player = 1; this.bus.add(this.face); }
+      else this.bus.add(new KeyboardProvider(1, ["KeyA", "KeyD"], "keys-p1"));
+      const p2 = this.s.coopP2;
+      if (p2 === "keys") this.bus.add(new KeyboardProvider(2, ["ArrowUp", "ArrowDown", "Space", "KeyP", "Escape"], "keys-p2"));
+      else if (p2 === "gamepad") this.bus.add(new GamepadProvider(2));
+      else if (p2 === "switch") this.bus.add(new SwitchProvider(2));
+      else { this.voice = new VoiceProvider(2, this.s.browserVoice); this.bus.add(this.voice); }
+    } else {
+      this.bus.add(new KeyboardProvider(1));
+      this.bus.add(new GamepadProvider(1));
+      if (ch === "switch") this.bus.add(new SwitchProvider(1));
+      if ((ch === "face" || ch === "head" || ch === "eyes") && this.face) { this.face.player = 1; this.bus.add(this.face); }
+      if (ch === "voice") { this.voice = new VoiceProvider(1, this.s.browserVoice); this.voice.onHeard = (t, c) => this.caption(`🎤 "${t}"${c ? " → " + c : ""}`, "say"); this.bus.add(this.voice); }
+    }
+    this.bus.providers.forEach((p) => p.start());
+  }
+
+  // ---------------------------------------------------------------- game lifecycle
+  async startLevel(idx: number, mode: GameMode = this.mode) {
+    this.levelIdx = idx; this.mode = mode;
+    const level = LEVELS[idx];
+    let ch = this.s.channel;
+    const needsFace = ch === "face" || ch === "head" || ch === "eyes" || (ch === "coop" && !!this.s.mapping);
+    if (needsFace && !this.face) {
+      toast("Starting camera…", "info", 1500);
+      try { await this.ensureSource(); }
+      catch {
+        toast("Camera unavailable — switching to keyboard / one switch for now", "warn", 5000);
+        if (ch !== "coop") { ch = this.s.mapping?.mode === "scan" || ch === "eyes" ? "switch" : "keys"; this.s.channel = ch; this.saveSettings(); }
+      }
+    }
+    this.configureInputs(ch, true);
+    const control = this.controlModeFor(ch);
+    this.clearGame();
+    this.game = new Game(level, { mode, control, speedScale: this.s.speed, assist: this.s.assist, ddaLocked: this.s.ddaLocked, coop: ch === "coop" });
+    this.fatigue = new FatigueMonitor();
+    this.scan = new ScanController(3, this.s.scanMs);
+    this.world.setTheme(level.theme);
+    this.lanes.group.visible = this.game.lanesMode;
+    this.charkhi.line.visible = ch === "coop";
+    this.audio.unlock();
+    this.audio.startAmbient(level.theme === "monsoon");
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.show("playing");
+    this.hud.build();
+    const engineName = this.source ? (this.source === this.edge ? (this.edge.stats().device || "EDGE") : "browser") : "none";
+    this.session = this.api.startSession({ level: level.id, mode, channel: this.dbChannel(), engine: engineName.slice(0, 12) });
+    this.metricBuf = []; this.lastMetric = 0; this.lastFlush = 0; this.blinkCount = 0;
+    const how = control === "scan" ? "Lanes light up in turn — choose one with your signal." : ch === "voice" ? "Say left, right, or boost." : "";
+    this.narrator.say(`${level.name}. ${level.subtitle}. ${how}`);
+  }
+
+  clearGame() {
+    this.views.forEach((v) => this.world.scene.remove(v));
+    this.views.clear();
+    this.flock.clear();
+    this.game = undefined;
+  }
+
+  togglePause(force?: boolean, reason = "") {
+    const g = this.game; if (!g || g.state !== "playing") return;
+    g.paused = force ?? !g.paused;
+    this.pausedByFace = g.paused && reason === "face";
+    this.hud.setPaused(g.paused, reason);
+    if (g.paused) this.narrator.say(reason === "face" ? "I can't see your face, so I paused. Come back into view to continue." : "Paused.");
+    else this.narrator.say("Fly!");
+  }
+
+  private onFaceLost(lost: boolean) {
+    this.hud.faceLost(lost);
+    if (this.game) this.fatigue.faceLost(this.game.stats.timeMs);
+    const usingFace = this.inputsFor === "face" || this.inputsFor === "head" || this.inputsFor === "eyes" || (this.inputsFor === "coop" && !!this.s.mapping);
+    if (this.screen !== "playing" || !usingFace) return;
+    if (lost && !this.game?.paused) this.togglePause(true, "face");
+    else if (!lost && this.pausedByFace) setTimeout(() => { if (this.pausedByFace) this.togglePause(false); }, 1200);
+  }
+
+  quitToMenu() {
+    if (this.game && this.session && this.game.state === "playing") this.endSession(false);
+    this.audio.stopAmbient();
+    this.clearGame();
+    this.lanes.group.visible = false; this.charkhi.line.visible = false;
+    this.show("menu");
+  }
+
+  private endSession(completed: boolean) {
+    const g = this.game; if (!g || !this.session) return;
+    this.flushMetrics(true);
+    const lat = this.source?.stats();
+    this.api.endSession(this.session, { score: g.stats.score, stars: g.stars(), completed, avg_latency_ms: lat ? Math.round(lat.latP50 * 10) / 10 : 0 });
+    this.session = undefined;
+  }
+
+  // ---------------------------------------------------------------- frame loop
+  private frame(t: number) {
+    requestAnimationFrame((tt) => this.frame(tt));
+    const now = performance.now();
+    const dt = Math.min(0.05, (t - this.last) / 1000);
+    this.last = t;
+    this.trackFps(dt);
+    if (this.screen === "playing" && this.game) this.playFrame(dt, now);
+    else this.menuFrame(dt, now);
+    this.particles.update(dt);
+    this.world.render();
+  }
+
+  private trackFps(dt: number) {
+    this.fpsAcc += dt; this.fpsN++;
+    if (this.fpsAcc >= 0.5) {
+      this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
+      if (this.fps < 42 && this.world.glow) { this.lowFpsFor += 0.5; if (this.lowFpsFor > 3) { this.world.glow = false; toast("Glow effects turned off to keep the game smooth", "info"); } }
+      else this.lowFpsFor = 0;
+    }
+  }
+
+  private menuFrame(dt: number, now: number) {
+    const b = this.menuBird;
+    b.z -= dt * 6;
+    let tx = Math.sin(now / 1800) * 2.2, ty = 1.4 + Math.sin(now / 1300) * 0.7;
+    // During discovery, the bird mirrors your head so you can see the camera is working.
+    const sig = this.face?.last?.signals;
+    if (this.screen === "discovery" && sig && this.face?.last?.face) { tx = -(sig.headYaw ?? 0) / 6; ty = 1.4 + (sig.headPitch ?? 0) / 8; }
+    const px = b.x, py = b.y;
+    b.x += (tx - b.x) * Math.min(1, dt * 3); b.y += (ty - b.y) * Math.min(1, dt * 3);
+    this.bird.update(dt, b.x, b.y, b.z, -(b.x - px) / dt * 0.08, (b.y - py) / dt * 0.06, false, false);
+    this.world.update(dt, b.x, b.y, b.z, 6);
+    // Menu input: any channel can drive menus (scanning + activation).
+    if (this.screen !== "discovery" && this.screen !== "calib" && this.screen !== "loading") {
+      const i = this.bus.read(now);
+      this.scanner.tick(now);
+      if (i.action || i.pause) this.scanner.activate();
+      if (i.abs && Math.abs(i.steer[0]) > 0.7) this.scanner.nudge(Math.sign(i.steer[0]), now);
+    }
+    this.engine.tick(now);
+  }
+
+  private playFrame(dt: number, now: number) {
+    const g = this.game!;
+    const intent: ReadIntent & { absY?: boolean } = this.bus.read(now);
+    if (intent.pause) this.togglePause();
+    if (g.paused) { this.scanner.tick(now); if (intent.action) { this.scanner.activate(); intent.action = false; } }
+    let lane: number | undefined;
+    if (!g.paused && g.opt.control === "scan") {
+      if (this.scan.tick(now)) this.audio.tick();
+      if (intent.action) { lane = this.scan.press(now); intent.action = false; }
+      if (intent.lane !== undefined) lane = intent.lane;
+    }
+    if (!g.paused) g.update(dt, { steer: intent.steer, abs: intent.abs, absY: intent.absY, action: intent.action, lane });
+    for (const ev of g.drainEvents()) this.onEvent(ev);
+
+    // Sync visuals.
+    const B = g.bird;
+    this.bird.update(g.paused ? 0 : dt, B.x, B.y, B.z, B.roll, B.pitch, g.boostT > 0, g.invuln > 0);
+    this.flock.update(dt, B.x, B.y, B.z);
+    const storm = g.level.theme === "monsoon";
+    for (const e of g.entities) {
+      let v = this.views.get(e.id);
+      if (!v && !e.done) { v = makeEntityMesh(e, storm, this.s.contrast); this.views.set(e.id, v); this.world.scene.add(v); }
+      if (v) {
+        if (e.done && e.kind !== "gust" && e.kind !== "string") { this.world.scene.remove(v); this.views.delete(e.id); }
+        else animateEntity(v, e, now / 1000);
+      }
+    }
+    const live = new Set(g.entities.map((e) => e.id));
+    for (const [id, v] of this.views) if (!live.has(id)) { this.world.scene.remove(v); this.views.delete(id); }
+    this.lanes.update(B.z, g.opt.control === "scan" ? this.scan.index : -1, g.lane, this.scan.progress(now), now / 1000);
+    this.world.update(dt, B.x, B.y, B.z, g.speed);
+    if (this.charkhi.line.visible) this.charkhi.update(new THREE.Vector3(B.x, B.y, B.z), this.world.camera, now / 1000);
+
+    // Spatial audio beacon → next collectible (and danger cue for clouds right ahead).
+    if (this.beacons.enabled && !g.paused) {
+      const ahead = g.entities.filter((e) => !e.done && e.z < B.z - 1 && e.z > B.z - 40);
+      const tgt = ahead.filter((e) => e.kind === "diya" || e.kind === "ring" || e.kind === "cage").sort((a, b) => b.z - a.z)[0];
+      const danger = ahead.filter((e) => e.kind === "cloud" && e.z > B.z - 12 && Math.hypot(e.x - B.x, e.y - B.y) < 2.2)[0];
+      const t = danger ?? tgt;
+      if (t) this.beacons.update({ dx: t.x - B.x, dy: t.y - B.y, dz: t.z - B.z, kind: danger ? "danger" : "good" }, now / 1000);
+    }
+
+    this.hud.update(now, intent);
+    this.engine.tick(now);
+    if (!g.paused) this.logMetrics(now);
+
+    if (g.state !== "playing" && this.finishing !== g) {
+      this.finishing = g;
+      const done = g.state === "complete";
+      this.endSession(done);
+      this.audio.stopAmbient();
+      const stars = g.stars();
+      if (done) Screens.saveBest(g.level.id, stars, g.stats.score);
+      setTimeout(() => { if (this.game === g) this.show("results"); }, done ? 900 : 1200);
+    }
+  }
+
+  private onEvent(ev: GameEvent) {
+    const g = this.game!;
+    const p = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    switch (ev.type) {
+      case "collect": this.audio.collect(ev.combo); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0xffc04a, 26, 4); break;
+      case "ring": this.audio.ring(ev.boosted); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0x5ce1e6, 40, 6); break;
+      case "free": this.audio.free(); this.flock.add(p(ev.e.x, ev.e.y, ev.e.z)); this.particles.burst(p(ev.e.x, ev.e.y, ev.e.z), 0xffd166, 50, 5); toast(`Bird freed! Flock: ${ev.flock}`, "good", 1800); break;
+      case "hit":
+        if (ev.e.kind === "string") this.audio.stringHit(); else this.audio.hit();
+        this.particles.burst(p(g.bird.x, g.bird.y, g.bird.z), 0xd6336c, 30, 5);
+        this.world.shake = this.s.reducedMotion ? 0 : 0.35;
+        if (!g.noFail && ev.feathers > 0) this.caption(`${ev.feathers} feather${ev.feathers === 1 ? "" : "s"} left`, "bad");
+        break;
+      case "boost": this.audio.boost(); break;
+      case "gust": this.audio.gust(ev.dir); break;
+      case "lightning": this.world.lightning(); this.audio.thunder(); break;
+      case "tutorial": this.hud.tutorial(ev.text); this.narrator.say(ev.text, false); break;
+      case "lane": break;
+      case "complete": this.audio.gate(); this.particles.burst(p(g.bird.x, g.bird.y + 1, g.bird.z - 3), 0xffd166, 120, 9); this.narrator.say(`Lantern gate reached! ${g.stars()} stars.`); break;
+      case "fail": this.audio.fail(); this.narrator.say("Out of feathers. Rest a moment and try again — the sky will be gentler."); break;
+      default: break;
+    }
+  }
+
+  // ---------------------------------------------------------------- metrics & rest suggestions
+  private logMetrics(now: number) {
+    const g = this.game!;
+    const t = g.stats.timeMs;
+    if (t - this.lastMetric < 1000) return;
+    this.lastMetric = t;
+    const rom = this.face?.runtime?.rom() ?? {};
+    const rts = g.stats.reactionMs.slice(-5);
+    const reaction = rts.length ? rts.reduce((a, b) => a + b, 0) / rts.length : null;
+    if (rom.x) this.fatigue.romSample(rom.x, t);
+    if (reaction) this.fatigue.reaction(reaction, t);
+    if (this.face?.lastOut?.actionHeld) this.fatigue.actionPeak(this.face.lastOut.actionLevel, t);
+    const blinkRate = t > 0 ? (this.blinkCount / (t / 60000)) : null;
+    this.metricBuf.push({
+      t_ms: Math.round(t), rom_yaw: rom.x ?? null, rom_pitch: rom.y ?? null, reaction_ms: reaction,
+      blink_rate: this.face?.last ? Math.round((blinkRate ?? 0) * 10) / 10 : null,
+      difficulty: Math.round(g.dda.d * 1000) / 1000, fatigue: Math.round(this.fatigue.index * 100) / 100,
+    });
+    if ((this.s.restSuggestions || this.fatigue.simulated) && this.fatigue.evaluate(t)) {
+      g.slowFactor = 0.85;
+      this.hud.rest();
+      this.narrator.say("You've been flying for a while. I slowed the sky a little — take a rest whenever you like.");
+      this.fatigue.simulated = false;
+    }
+    if (now - this.lastFlush > 10000) this.flushMetrics();
+  }
+
+  private flushMetrics(force = false) {
+    this.lastFlush = performance.now();
+    if (!this.session || (!force && !this.metricBuf.length)) return;
+    this.api.metrics(this.session, this.metricBuf.splice(0));
+  }
+
+  engineStats(): EngineStats | null { return this.source?.stats() ?? (this.edgeUp ? this.edge.stats() : null); }
+}
+
+const app = new App();
+(window as any).pankh = app; // handy for demos & debugging

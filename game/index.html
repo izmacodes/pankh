@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PANKH — an AI-powered 3D flight game that discovers what each player can move and builds the controls around them. On-device, private, offline." />
+  <meta name="theme-color" content="#232069" />
+  <title>PANKH — every person can fly</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'><path d='M50 30 C35 5 15 8 2 30 C20 22 38 24 50 40 C62 24 80 22 98 30 C85 8 65 5 50 30Z' fill='%23e08a1e'/></svg>" />
+</head>
+<body>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <main id="ui">
+    <section id="screen" class="screen active" aria-live="polite">
+      <div class="loading"><div><div class="spinner"></div><h2>PANKH is waking up…</h2><p class="sub">Preparing the skies. (If the server was asleep this can take up to a minute.)</p></div></div>
+    </section>
+    <div id="hud" aria-label="Game status"></div>
+    <aside id="engine" class="panel" aria-label="Intel engine panel"></aside>
+    <div id="captions" aria-live="polite" aria-label="Captions"></div>
+    <div id="toasts"></div>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.venv
+**/node_modules
+game/dist
+engine
+bench
+**/__pycache__
+*.db
+.env
+.git

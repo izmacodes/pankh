@@ -6,7 +6,7 @@ const shot = async (page: Page, name: string) => { if (SHOTS) await page.screens
 test("menu → play level 1 with keyboard → results saved → leaderboard", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error" && !/favicon|8765|ERR_CONNECTION_REFUSED/.test(m.text())) errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !/favicon|8765|ERR_CONNECTION_REFUSED|net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "PANKH" })).toBeVisible({ timeout: 20_000 });

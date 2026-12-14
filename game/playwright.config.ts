@@ -11,7 +11,10 @@ export default defineConfig({
     permissions: ["camera", "microphone"],
   },
   webServer: {
-    command: "cd .. && DATABASE_URL=sqlite:///./server/e2e.db TOKEN_SECRET=e2e ALLOWED_ORIGINS=http://127.0.0.1:8011 ./.venv/bin/uvicorn server.app.main:app --port 8011",
+    // Works on Windows and macOS/Linux: uses the repo's .venv Python.
+    command: `${process.platform === "win32" ? ".venv\\Scripts\\python" : ".venv/bin/python"} -m uvicorn server.app.main:app --port 8011`,
+    cwd: "..",
+    env: { DATABASE_URL: "sqlite:///./server/e2e.db", TOKEN_SECRET: "e2e", ALLOWED_ORIGINS: "http://127.0.0.1:8011" },
     url: "http://127.0.0.1:8011/api/health",
     reuseExistingServer: true,
     timeout: 60_000,

@@ -13,7 +13,7 @@ Face perception runs **on the device**: MediaPipe runs in the browser for the ho
 | ⚡ Intel path | `engine/` — OpenVINO on NPU / GPU / CPU, live benchmark, motion-aware scheduler |
 
 > **Platform rule.** Organisers require all development, testing and the final demo on **Intel-powered Windows PCs**.
-> Clone the repo onto the team's Intel laptop. Re-run every test and benchmark there, and record the video there.
+> Clone the repo onto the team's Intel laptop and follow **[docs/INTEL_LAPTOP_RUNBOOK.md](docs/INTEL_LAPTOP_RUNBOOK.md)** step by step.
 
 ---
 

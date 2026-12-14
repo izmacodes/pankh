@@ -65,6 +65,18 @@ void main(){
   gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
 }`;
 
+function cloudTexture() {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 128;
+  const x = c.getContext("2d")!;
+  for (let i = 0; i < 14; i++) {
+    const cx = 40 + Math.random() * 176, cy = 50 + Math.random() * 40, r = 22 + Math.random() * 30;
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
 export class World {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -90,6 +102,12 @@ export class World {
   reducedMotion = false;
   shake = 0;
   time = 0;
+  bank = 0;            // camera roll that follows the bird's turns
+  fovKick = 0;         // 0..1, widens the view while boosting
+  quality: "high" | "low" = "high";
+  gpuName = "";
+  private clouds: THREE.Sprite[] = [];
+  private streaks: THREE.LineSegments;
 
   constructor(public canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -142,6 +160,34 @@ export class World {
     this.rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xa8d4dc, transparent: true, opacity: 0.45 }));
     this.scene.add(this.rain);
 
+    // Soft drifting clouds (canvas texture → sprites): cheap volumetric-looking depth.
+    const ctex = cloudTexture();
+    for (let i = 0; i < 14; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex, transparent: true, depthWrite: false, opacity: 0.55, fog: true }));
+      const sc = 14 + Math.random() * 18;
+      sp.scale.set(sc, sc * 0.45, 1);
+      sp.position.set((Math.random() - 0.5) * 220, 14 + Math.random() * 34, -Math.random() * 300);
+      this.clouds.push(sp); this.scene.add(sp);
+    }
+    // Speed streaks shown while boosting.
+    const sg2 = new THREE.BufferGeometry();
+    const sp2 = new Float32Array(120 * 6);
+    for (let i = 0; i < 120; i++) {
+      const a = Math.random() * Math.PI * 2, r = 2.5 + Math.random() * 5, z = -Math.random() * 30;
+      sp2.set([Math.cos(a) * r, Math.sin(a) * r, z, Math.cos(a) * r, Math.sin(a) * r, z + 2.5], i * 6);
+    }
+    sg2.setAttribute("position", new THREE.BufferAttribute(sp2, 3));
+    this.streaks = new THREE.LineSegments(sg2, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 }));
+    this.streaks.frustumCulled = false;
+    this.scene.add(this.streaks);
+
+    // Detect the GPU: integrated Intel UHD / HD graphics start in the lighter quality level.
+    try {
+      const gl = this.renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      this.gpuName = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    } catch { /* ignore */ }
+
     this.setupComposer();
     this.setTheme("menu");
     this.resize();
@@ -158,6 +204,16 @@ export class World {
     } catch { this.composer = undefined; }
   }
 
+  /** high = bloom + sharper pixels; low = no bloom, 1× pixels, fewer clouds (Intel UHD 620 friendly). */
+  setQuality(q: "high" | "low") {
+    this.quality = q;
+    this.renderer.setPixelRatio(q === "high" ? Math.min(devicePixelRatio, 1.75) : Math.min(devicePixelRatio, 1));
+    this.clouds.forEach((c, i) => (c.visible = q === "high" || i % 3 === 0));
+    this.resize();
+  }
+  /** Integrated Intel UHD/HD graphics, or a software renderer → start at the light quality level. */
+  get isIntegratedIntel() { return /Intel.*(UHD|HD) Graphics|Intel\(R\) (UHD|HD)|SwiftShader|llvmpipe|Software/i.test(this.gpuName); }
+
   resize() {
     const w = innerWidth, h = innerHeight;
     this.renderer.setSize(w, h, false);
@@ -168,6 +224,8 @@ export class World {
 
   setTheme(id: ThemeId | "menu") {
     const t = THEMES[id];
+    const cloudCol = id === "monsoon" ? 0x5d6f78 : id === "dawn" ? 0xfff0e6 : id === "sankranti" ? 0xffffff : 0x8f86c8;
+    this.clouds?.forEach((c) => { (c.material as THREE.SpriteMaterial).color.setHex(cloudCol); (c.material as THREE.SpriteMaterial).opacity = id === "monsoon" ? 0.85 : 0.55; });
     this.theme = t; this.themeId = id;
     const u = this.sky.material.uniforms;
     u.top.value.setHex(t.skyTop); u.mid.value.setHex(t.skyMid); u.bottom.value.setHex(t.skyBottom);
@@ -263,6 +321,18 @@ export class World {
     }
     this.shake = Math.max(0, this.shake - dt * 2);
     cam.lookAt(bx * 0.8, by * 0.8 + 0.4, bz - 10);
+    if (!this.reducedMotion) cam.rotateZ(this.bank);
+    const fov = 62 + this.fovKick * 10;
+    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+    // Speed streaks follow the camera and fade in while boosting.
+    this.streaks.position.set(bx, by, bz - 4);
+    (this.streaks.material as THREE.LineBasicMaterial).opacity = this.reducedMotion ? 0 : this.fovKick * 0.35;
+    // Clouds drift slowly and recycle.
+    for (const c of this.clouds) {
+      c.position.x += dt * 0.6;
+      if (c.position.z > cam.position.z + 20) c.position.z -= 320;
+      if (c.position.x > cam.position.x + 120) c.position.x -= 240;
+    }
 
     this.sky.position.copy(cam.position);
     this.stars.position.copy(cam.position);

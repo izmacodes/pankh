@@ -41,9 +41,23 @@ export class VoiceProvider implements Provider {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     this.rec = new SR();
     this.rec.continuous = true; this.rec.interimResults = true; this.rec.lang = this.lang;
+    // Act on each spoken word exactly once: interim results give speed, finals give accuracy.
+    const acted = new Map<number, number>();   // result index → number of commands already acted on
     this.rec.onresult = (e: any) => {
-      const r = e.results[e.results.length - 1];
-      if (r) this.hear(r[0].transcript);
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        const words = String(r[0].transcript).trim().split(/\s+/).filter(Boolean);
+        const done = acted.get(i) ?? 0;
+        let count = done;
+        for (let w = done; w < words.length; w++) {
+          const m = matchCommand(words[w]);
+          // The last interim word may still change — act on it only if it is already a clear match.
+          if (!r.isFinal && w === words.length - 1 && !(m && m.conf >= 0.85)) break;
+          if (m) this.hear(words[w]);
+          count = w + 1;
+        }
+        if (r.isFinal) { acted.delete(i); } else acted.set(i, count);
+      }
     };
     this.rec.onend = () => { if (this.rec) try { this.rec.start(); } catch { /* already started */ } };
     try { this.rec.start(); } catch { /* ignore */ }

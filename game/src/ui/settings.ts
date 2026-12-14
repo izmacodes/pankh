@@ -36,6 +36,7 @@ export interface Settings {
   pace: Pace;               // Ability Discovery pace
   birdPalette: number;
   birdName: string;
+  graphics: "auto" | "high" | "low";
 }
 
 export const DEFAULTS: Settings = {
@@ -44,7 +45,7 @@ export const DEFAULTS: Settings = {
   photosafe: true, captions: true, narration: true, audioFirst: false, beacons: false,
   volume: 0.8, music: 0.5, blinkMs: 400, scanMs: 1200, scanMenus: false, restSuggestions: false,
   glow: true, engineUrl: "http://127.0.0.1:8765", preferEdge: true, browserVoice: false, coopP2: "keys",
-  lang: "en", voiceName: "", voiceRate: 0.95, pace: "standard", birdPalette: 0, birdName: "Pankh",
+  lang: "en", voiceName: "", voiceRate: 0.95, pace: "standard", birdPalette: 0, birdName: "Pankh", graphics: "auto",
 };
 
 const KEY = "pankh.settings.v1";

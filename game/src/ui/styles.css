@@ -123,7 +123,7 @@ button, input, select { font-family: inherit; font-size: 1rem; }
 .action-meter { width: 220px; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 2px solid var(--line); }
 .action-meter i { display: block; height: 100%; background: var(--gold); width: 0; }
 .boost-ready { font-weight: 800; font-size: 0.85rem; text-shadow: 0 1px 6px #000; }
-.tutorial { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); background: var(--panel); padding: 14px 24px; border-radius: 16px; font-size: 1.3rem; font-weight: 800; border: 2px solid var(--saffron); animation: fadein 0.4s; max-width: 80vw; text-align: center; }
+.tutorial { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); background: var(--panel); padding: 14px 24px; border-radius: 16px; font-size: 1.3rem; font-weight: 800; border: 2px solid var(--saffron); animation: fadeonly 0.4s; max-width: 80vw; text-align: center; }
 .pip { position: absolute; right: 16px; bottom: 16px; width: 200px; aspect-ratio: 4/3; border-radius: 14px; overflow: hidden; border: 2px solid var(--line); background: #000; pointer-events: auto; }
 .pip canvas, .pip video { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); object-fit: cover; }
 .pip .lost { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(120, 0, 0, 0.5); font-weight: 800; }
@@ -214,3 +214,5 @@ select.text { background: var(--indigo); border: 2px solid var(--line); border-r
 .palette { min-height: 64px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; }
 .palette.on, .palette:hover, .palette.scan-focus { border-color: var(--gold); }
 .swatches { display: flex; gap: 4px; } .swatches i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); }
+
+@keyframes fadeonly { from { opacity: 0; } to { opacity: 1; } }

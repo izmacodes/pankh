@@ -12,3 +12,4 @@ __pycache__/
 docs/strategy-source.html
 *.html.bak
 pankh-strategy/
+.venv-tts/

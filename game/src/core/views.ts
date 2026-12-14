@@ -8,27 +8,91 @@ const paper = (color: number, emissive = 0x000000, ei = 0) =>
 
 export function makeBirdMesh(scale = 1, palette = [0xe08a1e, 0xd6336c, 0x232069]) {
   const g = new THREE.Group();
-  // Diamond kite body.
-  const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), paper(palette[0], palette[0], 0.15));
-  body.scale.set(0.75, 0.45, 1.5);
+  const [cBody, cWing, cAccent] = palette;
+  // Body: a faceted paper-craft teardrop.
+  const bodyGeo = new THREE.SphereGeometry(0.42, 8, 6);
+  bodyGeo.scale(0.8, 0.7, 1.6);
+  const body = new THREE.Mesh(bodyGeo, paper(cBody, cBody, 0.18));
   g.add(body);
-  // Paper wings: triangles pivoting at the body.
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0, 0); wingShape.lineTo(1.7, 0.25); wingShape.lineTo(1.25, -0.2); wingShape.lineTo(0.2, -0.45); wingShape.lineTo(0, 0);
-  const wg = new THREE.ShapeGeometry(wingShape);
-  wg.rotateX(-Math.PI / 2);
-  const wl = new THREE.Mesh(wg, paper(palette[1], palette[1], 0.12));
-  const wr = new THREE.Mesh(wg, paper(palette[1], palette[1], 0.12));
-  wr.scale.x = -1;
-  const pl = new THREE.Group(), pr = new THREE.Group();
-  pl.add(wl); pr.add(wr); pl.position.set(0.1, 0.05, 0); pr.position.set(-0.1, 0.05, 0);
-  g.add(pl, pr);
-  // Head crest stripe.
-  const crest = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 4), paper(palette[2]));
-  crest.rotation.x = -Math.PI / 2; crest.position.set(0, 0.12, -0.75);
-  g.add(crest);
+  // Head, beak and eyes.
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 8, 6), paper(cBody, cBody, 0.18));
+  head.position.set(0, 0.12, -0.62);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 4), paper(0xffc93c, 0xffa000, 0.3));
+  beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.08, -0.9);
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0x111122 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), eyeM); eyeL.position.set(0.15, 0.2, -0.75);
+  const eyeR = eyeL.clone(); eyeR.position.x = -0.15;
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32, 4), paper(cAccent));
+  crest.position.set(0, 0.42, -0.58); crest.rotation.x = -0.5;
+  g.add(head, beak, eyeL, eyeR, crest);
+  // Two-jointed wings: inner panel + outer tip, so the flap bends like a real wing.
+  const shape = (pts: [number, number][]) => { const sh = new THREE.Shape(); sh.moveTo(...pts[0]); pts.slice(1).forEach((p) => sh.lineTo(...p)); const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-Math.PI / 2); return geo; };
+  const innerGeo = shape([[0, 0.25], [0.95, 0.3], [0.95, -0.25], [0, -0.35]]);
+  const outerGeo = shape([[0, 0.3], [1.05, 0.05], [0.55, -0.22], [0, -0.25]]);
+  const wing = (side: 1 | -1) => {
+    const root = new THREE.Group(), tip = new THREE.Group();
+    const inner = new THREE.Mesh(innerGeo, paper(cWing, cWing, 0.15));
+    const outer = new THREE.Mesh(outerGeo, paper(cAccent, cWing, 0.1));
+    tip.position.x = 0.95; tip.add(outer);
+    root.add(inner, tip);
+    root.scale.x = side;
+    root.position.set(0.12 * side, 0.08, -0.05);
+    return { root, tip };
+  };
+  const L = wing(1), R = wing(-1);
+  g.add(L.root, R.root);
+  // Tail fan.
+  const tail = new THREE.Group();
+  for (let i = -1; i <= 1; i++) {
+    const f = new THREE.Mesh(shape([[0, 0], [0.12, 0.7], [-0.12, 0.7]]), paper(i === 0 ? cAccent : cWing));
+    f.rotation.y = i * 0.35;
+    tail.add(f);
+  }
+  tail.position.set(0, 0.05, 0.6);
+  g.add(tail);
   g.scale.setScalar(scale);
-  g.userData = { wl: pl, wr: pr };
+  g.userData = { wl: L.root, wr: R.root, tl: L.tip, tr: R.tip, tail };
+  return g;
+}
+
+/** Soft round shadow under the bird on the ground (cheap depth cue). */
+export function makeBlobShadow() {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d")!;
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(0,0,0,0.55)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+/** The lantern gate at the end of every sky: two pillars, an arch of glowing lanterns and a portal. */
+export function makeGate(z: number) {
+  const g = new THREE.Group();
+  const stone = paper(0xc75d12, 0x7a2e00, 0.15);
+  for (const side of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 14, 0.9), stone);
+    p.position.set(side * 7.4, -2, 0);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.4, 4), paper(0xffd166, 0xe08a1e, 0.4));
+    cap.position.set(side * 7.4, 5.7, 0); cap.rotation.y = Math.PI / 4;
+    g.add(p, cap);
+  }
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(7.4, 0.35, 8, 40, Math.PI), stone);
+  arch.position.y = 5;
+  g.add(arch);
+  const lampM = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * Math.PI;
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.6, 6), lampM);
+    l.position.set(Math.cos(a) * 7.4, 5 + Math.sin(a) * 7.4 - 0.7, 0);
+    g.add(l);
+  }
+  const portal = new THREE.Mesh(new THREE.CircleGeometry(6.6, 40), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  portal.position.y = 1.2;
+  g.add(portal);
+  g.userData.portal = portal;
+  g.position.set(0, 0, z);
   return g;
 }
 
@@ -65,11 +129,14 @@ export class BirdView {
     this.mesh.position.set(x, y, z);
     this.mesh.rotation.set(pitch, 0, roll);
     const flap = Math.sin(this.t) * (boosting ? 0.9 : 0.55);
-    this.mesh.userData.wl.rotation.z = flap;
-    this.mesh.userData.wr.rotation.z = -flap;
+    const ud = this.mesh.userData;
+    ud.wl.rotation.z = flap; ud.wr.rotation.z = -flap;
+    const bend = Math.sin(this.t - 0.6) * 0.45;            // wing tips lag behind → a natural wave
+    ud.tl.rotation.z = bend; ud.tr.rotation.z = bend;
+    ud.tail.rotation.x = Math.sin(this.t * 0.5) * 0.1 - pitch * 0.5;
     this.mesh.visible = !invuln || Math.floor(this.t * 0.8) % 2 === 0;
     // Ribbon tail: a short rope that trails behind the bird (each segment follows the previous one).
-    const anchor = new THREE.Vector3(0, 0, 0.75).applyEuler(this.mesh.rotation).add(this.mesh.position);
+    const anchor = new THREE.Vector3(0, 0, 1.25).applyEuler(this.mesh.rotation).add(this.mesh.position);
     const SEG = 0.11;
     this.trailPts[0].copy(anchor);
     for (let i = 1; i < this.trailPts.length; i++) {

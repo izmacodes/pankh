@@ -1,0 +1,1202 @@
+[
+ {
+  "lang": "en",
+  "key": "02d3bd58",
+  "text": "Welcome to Pankh. Let's fly!"
+ },
+ {
+  "lang": "hi",
+  "key": "c3f461b9",
+  "text": "पंख में आपका स्वागत है। चलिए उड़ते हैं!"
+ },
+ {
+  "lang": "kn",
+  "key": "11fc35e9",
+  "text": "ಪಂಖ್‌ಗೆ ಸ್ವಾಗತ. ಬನ್ನಿ, ಹಾರೋಣ!"
+ },
+ {
+  "lang": "en",
+  "key": "67ae8ce9",
+  "text": "Let's discover how you like to fly. Sit comfortably. Try each move I ask for. If a move is hard, just relax — that's okay."
+ },
+ {
+  "lang": "hi",
+  "key": "4e1c72bb",
+  "text": "चलिए जानते हैं कि आप कैसे उड़ना पसंद करेंगे। आराम से बैठिए। मैं जो हरकत बताऊँ, उसे करने की कोशिश कीजिए। अगर कोई हरकत मुश्किल लगे, तो बस आराम कीजिए — कोई बात नहीं।"
+ },
+ {
+  "lang": "kn",
+  "key": "4736f0a5",
+  "text": "ನೀವು ಹೇಗೆ ಹಾರಲು ಇಷ್ಟಪಡುತ್ತೀರಿ ಎಂದು ತಿಳಿಯೋಣ. ಆರಾಮವಾಗಿ ಕುಳಿತುಕೊಳ್ಳಿ. ನಾನು ಹೇಳುವ ಚಲನೆಯನ್ನು ಮಾಡಲು ಪ್ರಯತ್ನಿಸಿ. ಯಾವುದಾದರೂ ಕಷ್ಟವಾದರೆ, ಸುಮ್ಮನೆ ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ — ಪರವಾಗಿಲ್ಲ."
+ },
+ {
+  "lang": "en",
+  "key": "95af3458",
+  "text": "Relax your face"
+ },
+ {
+  "lang": "hi",
+  "key": "fca4e55b",
+  "text": "चेहरे को आराम दीजिए"
+ },
+ {
+  "lang": "kn",
+  "key": "764c5ada",
+  "text": "ಮುಖಕ್ಕೆ ವಿಶ್ರಾಂತಿ ನೀಡಿ"
+ },
+ {
+  "lang": "en",
+  "key": "6b44de8d",
+  "text": "I can't see your face — please move into the camera view"
+ },
+ {
+  "lang": "hi",
+  "key": "83f98441",
+  "text": "मुझे आपका चेहरा नहीं दिख रहा — कृपया कैमरे के सामने आइए"
+ },
+ {
+  "lang": "kn",
+  "key": "cac64695",
+  "text": "ನನಗೆ ನಿಮ್ಮ ಮುಖ ಕಾಣುತ್ತಿಲ್ಲ — ದಯವಿಟ್ಟು ಕ್ಯಾಮೆರಾದ ಮುಂದೆ ಬನ್ನಿ"
+ },
+ {
+  "lang": "en",
+  "key": "0b796e8d",
+  "text": "Wonderful! Your controls are ready."
+ },
+ {
+  "lang": "hi",
+  "key": "1d611b5b",
+  "text": "बहुत बढ़िया! आपके कंट्रोल तैयार हैं।"
+ },
+ {
+  "lang": "kn",
+  "key": "7e689cf5",
+  "text": "ಅದ್ಭುತ! ನಿಮ್ಮ ನಿಯಂತ್ರಣಗಳು ಸಿದ್ಧವಾಗಿವೆ."
+ },
+ {
+  "lang": "en",
+  "key": "ea0e6c25",
+  "text": "Let's try another way to play."
+ },
+ {
+  "lang": "hi",
+  "key": "b6e6fa4a",
+  "text": "चलिए खेलने का दूसरा तरीका आज़माते हैं।"
+ },
+ {
+  "lang": "kn",
+  "key": "170f49a7",
+  "text": "ಆಡಲು ಬೇರೆ ವಿಧಾನವನ್ನು ಪ್ರಯತ್ನಿಸೋಣ."
+ },
+ {
+  "lang": "en",
+  "key": "722f7d05",
+  "text": "Quick setup. Follow my voice."
+ },
+ {
+  "lang": "hi",
+  "key": "c5dd9621",
+  "text": "छोटा सा सेटअप। मेरी आवाज़ के साथ चलिए।"
+ },
+ {
+  "lang": "kn",
+  "key": "44d6231a",
+  "text": "ಸಣ್ಣ ಸಿದ್ಧತೆ. ನನ್ನ ಧ್ವನಿಯನ್ನು ಅನುಸರಿಸಿ."
+ },
+ {
+  "lang": "en",
+  "key": "f9b54814",
+  "text": "Look at the middle of the screen"
+ },
+ {
+  "lang": "hi",
+  "key": "c0306cdb",
+  "text": "स्क्रीन के बीच में देखिए"
+ },
+ {
+  "lang": "kn",
+  "key": "f79364dc",
+  "text": "ಪರದೆಯ ಮಧ್ಯಕ್ಕೆ ನೋಡಿ"
+ },
+ {
+  "lang": "en",
+  "key": "82cfb5ef",
+  "text": "Look at the screen and relax your eyes"
+ },
+ {
+  "lang": "hi",
+  "key": "589fc8e2",
+  "text": "स्क्रीन की ओर देखिए और आँखों को आराम दीजिए"
+ },
+ {
+  "lang": "kn",
+  "key": "0036e2c3",
+  "text": "ಪರದೆಯನ್ನು ನೋಡಿ, ಕಣ್ಣುಗಳಿಗೆ ವಿಶ್ರಾಂತಿ ನೀಡಿ"
+ },
+ {
+  "lang": "en",
+  "key": "6d71f610",
+  "text": "All set! I've learned your range of movement."
+ },
+ {
+  "lang": "hi",
+  "key": "5269e870",
+  "text": "सब तैयार! मैंने आपकी हरकत की सीमा सीख ली है।"
+ },
+ {
+  "lang": "kn",
+  "key": "1a849d19",
+  "text": "ಎಲ್ಲಾ ಸಿದ್ಧ! ನಿಮ್ಮ ಚಲನೆಯ ವ್ಯಾಪ್ತಿಯನ್ನು ಕಲಿತಿದ್ದೇನೆ."
+ },
+ {
+  "lang": "en",
+  "key": "6dabbe2a",
+  "text": "Paused."
+ },
+ {
+  "lang": "hi",
+  "key": "68ff9284",
+  "text": "खेल रुका है।"
+ },
+ {
+  "lang": "kn",
+  "key": "fdf3f7fa",
+  "text": "ಆಟ ನಿಲ್ಲಿಸಲಾಗಿದೆ."
+ },
+ {
+  "lang": "en",
+  "key": "143151af",
+  "text": "Let's fly!"
+ },
+ {
+  "lang": "hi",
+  "key": "12352472",
+  "text": "चलिए उड़ें!"
+ },
+ {
+  "lang": "kn",
+  "key": "956f1346",
+  "text": "ಹಾರೋಣ!"
+ },
+ {
+  "lang": "en",
+  "key": "240a0352",
+  "text": "I can't see your face, so I paused. Come back into view to continue."
+ },
+ {
+  "lang": "hi",
+  "key": "90fdb2e3",
+  "text": "आपका चेहरा नहीं दिख रहा, इसलिए खेल रोक दिया है। जारी रखने के लिए कैमरे के सामने आइए।"
+ },
+ {
+  "lang": "kn",
+  "key": "513ca559",
+  "text": "ನಿಮ್ಮ ಮುಖ ಕಾಣುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಆಟ ನಿಲ್ಲಿಸಿದ್ದೇನೆ. ಮುಂದುವರಿಸಲು ಕ್ಯಾಮೆರಾದ ಮುಂದೆ ಬನ್ನಿ."
+ },
+ {
+  "lang": "en",
+  "key": "44c5e552",
+  "text": "Out of feathers. Rest a moment and try again — the sky will be gentler."
+ },
+ {
+  "lang": "hi",
+  "key": "5442928b",
+  "text": "पंख ख़त्म हो गए। थोड़ा आराम कीजिए और फिर कोशिश कीजिए — आसमान अब और आसान होगा।"
+ },
+ {
+  "lang": "kn",
+  "key": "f2754c4b",
+  "text": "ಗರಿಗಳು ಮುಗಿದವು. ಸ್ವಲ್ಪ ವಿಶ್ರಾಂತಿ ಪಡೆದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ — ಆಕಾಶ ಈಗ ಇನ್ನಷ್ಟು ಸುಲಭವಾಗುತ್ತದೆ."
+ },
+ {
+  "lang": "en",
+  "key": "3e072383",
+  "text": "You've been flying for a while. I've slowed the sky a little — take a rest whenever you like."
+ },
+ {
+  "lang": "hi",
+  "key": "42dd57cb",
+  "text": "आप काफ़ी देर से उड़ रहे हैं। मैंने आसमान थोड़ा धीमा कर दिया है — जब चाहें आराम कर लीजिए।"
+ },
+ {
+  "lang": "kn",
+  "key": "f9016128",
+  "text": "ನೀವು ಬಹಳ ಹೊತ್ತಿನಿಂದ ಹಾರುತ್ತಿದ್ದೀರಿ. ಆಕಾಶವನ್ನು ಸ್ವಲ್ಪ ನಿಧಾನ ಮಾಡಿದ್ದೇನೆ — ಬೇಕಾದಾಗ ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ."
+ },
+ {
+  "lang": "en",
+  "key": "10516497",
+  "text": "A bird is free! It joins your flock."
+ },
+ {
+  "lang": "hi",
+  "key": "82bcbbf1",
+  "text": "एक पक्षी आज़ाद हो गया! वह आपके झुंड में शामिल हो गया।"
+ },
+ {
+  "lang": "kn",
+  "key": "476ff2b5",
+  "text": "ಒಂದು ಹಕ್ಕಿ ಬಿಡುಗಡೆಯಾಯಿತು! ಅದು ನಿಮ್ಮ ಹಿಂಡು ಸೇರಿತು."
+ },
+ {
+  "lang": "en",
+  "key": "d4a18641",
+  "text": "You earned a new sticker!"
+ },
+ {
+  "lang": "hi",
+  "key": "888f8117",
+  "text": "आपको एक नया स्टिकर मिला!"
+ },
+ {
+  "lang": "kn",
+  "key": "38e72d68",
+  "text": "ನಿಮಗೆ ಹೊಸ ಸ್ಟಿಕರ್ ಸಿಕ್ಕಿದೆ!"
+ },
+ {
+  "lang": "en",
+  "key": "c357dfb5",
+  "text": "Lanes light up one by one. Choose one with your signal."
+ },
+ {
+  "lang": "hi",
+  "key": "5d48125a",
+  "text": "रास्ते एक-एक करके चमकेंगे। अपने इशारे से एक चुनिए।"
+ },
+ {
+  "lang": "kn",
+  "key": "3d26bc90",
+  "text": "ದಾರಿಗಳು ಒಂದೊಂದಾಗಿ ಬೆಳಗುತ್ತವೆ. ನಿಮ್ಮ ಸಂಕೇತದಿಂದ ಒಂದನ್ನು ಆರಿಸಿ."
+ },
+ {
+  "lang": "en",
+  "key": "0bb6c9ec",
+  "text": "Say left, right or boost."
+ },
+ {
+  "lang": "hi",
+  "key": "ea34535f",
+  "text": "बोलिए: बाएँ, दाएँ या उड़ो।"
+ },
+ {
+  "lang": "kn",
+  "key": "71a483be",
+  "text": "ಹೇಳಿ: ಎಡ, ಬಲ ಅಥವಾ ಹಾರು."
+ },
+ {
+  "lang": "en",
+  "key": "90354d29",
+  "text": "Hello! I will guide your flight."
+ },
+ {
+  "lang": "hi",
+  "key": "ddb50759",
+  "text": "नमस्ते! चलिए, साथ में उड़ते हैं।"
+ },
+ {
+  "lang": "kn",
+  "key": "b5acd823",
+  "text": "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ಹಾರಾಟಕ್ಕೆ ದಾರಿ ತೋರಿಸುತ್ತೇನೆ."
+ },
+ {
+  "lang": "en",
+  "key": "94b50f7d",
+  "text": "Shabash!"
+ },
+ {
+  "lang": "hi",
+  "key": "2465e189",
+  "text": "शाबाश!"
+ },
+ {
+  "lang": "kn",
+  "key": "50fae19c",
+  "text": "ಶಭಾಷ್!"
+ },
+ {
+  "lang": "en",
+  "key": "a42d9c63",
+  "text": "Beautiful flying!"
+ },
+ {
+  "lang": "hi",
+  "key": "f27642a3",
+  "text": "बहुत ख़ूब!"
+ },
+ {
+  "lang": "kn",
+  "key": "ba080583",
+  "text": "ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ!"
+ },
+ {
+  "lang": "en",
+  "key": "d6da13b7",
+  "text": "You're soaring!"
+ },
+ {
+  "lang": "hi",
+  "key": "62802fd5",
+  "text": "क्या उड़ान है!"
+ },
+ {
+  "lang": "kn",
+  "key": "4ac99069",
+  "text": "ಅದ್ಭುತ ಹಾರಾಟ!"
+ },
+ {
+  "lang": "en",
+  "key": "352176a3",
+  "text": "Wonderful!"
+ },
+ {
+  "lang": "hi",
+  "key": "f2c867db",
+  "text": "कमाल कर दिया!"
+ },
+ {
+  "lang": "kn",
+  "key": "9b20948e",
+  "text": "ಸೂಪರ್!"
+ },
+ {
+  "lang": "en",
+  "key": "325e30b5",
+  "text": "Keep going, you're doing great!"
+ },
+ {
+  "lang": "hi",
+  "key": "61aa46ab",
+  "text": "ऐसे ही उड़ते रहिए!"
+ },
+ {
+  "lang": "kn",
+  "key": "8662f381",
+  "text": "ಹೀಗೇ ಮುಂದುವರಿಸಿ!"
+ },
+ {
+  "lang": "en",
+  "key": "5aa617b5",
+  "text": "Oops! That's okay — keep flying."
+ },
+ {
+  "lang": "hi",
+  "key": "06e42e46",
+  "text": "अरे! कोई बात नहीं — उड़ते रहिए।"
+ },
+ {
+  "lang": "kn",
+  "key": "0829094f",
+  "text": "ಅಯ್ಯೋ! ಪರವಾಗಿಲ್ಲ — ಹಾರುತ್ತಿರಿ."
+ },
+ {
+  "lang": "en",
+  "key": "21c0f7bb",
+  "text": "No worries, try the next one."
+ },
+ {
+  "lang": "hi",
+  "key": "61f5b9d5",
+  "text": "चिंता मत कीजिए, अगली बार सही।"
+ },
+ {
+  "lang": "kn",
+  "key": "d8fa75a0",
+  "text": "ಚಿಂತೆ ಬೇಡ, ಮುಂದಿನದನ್ನು ಪ್ರಯತ್ನಿಸಿ."
+ },
+ {
+  "lang": "en",
+  "key": "951da9c3",
+  "text": "Lantern gate reached! 1 star."
+ },
+ {
+  "lang": "hi",
+  "key": "022de131",
+  "text": "लालटेन द्वार तक पहुँच गए! 1 सितारा।"
+ },
+ {
+  "lang": "kn",
+  "key": "6448bf08",
+  "text": "ಲಾಟೀನು ದ್ವಾರ ತಲುಪಿದಿರಿ! 1 ನಕ್ಷತ್ರ."
+ },
+ {
+  "lang": "en",
+  "key": "d673183d",
+  "text": "Lantern gate reached! 2 stars."
+ },
+ {
+  "lang": "hi",
+  "key": "ff1c0775",
+  "text": "लालटेन द्वार तक पहुँच गए! 2 सितारे।"
+ },
+ {
+  "lang": "kn",
+  "key": "b692c762",
+  "text": "ಲಾಟೀನು ದ್ವಾರ ತಲುಪಿದಿರಿ! 2 ನಕ್ಷತ್ರಗಳು."
+ },
+ {
+  "lang": "en",
+  "key": "88b7d304",
+  "text": "Lantern gate reached! 3 stars."
+ },
+ {
+  "lang": "hi",
+  "key": "67489d2e",
+  "text": "लालटेन द्वार तक पहुँच गए! 3 सितारे।"
+ },
+ {
+  "lang": "kn",
+  "key": "579b9551",
+  "text": "ಲಾಟೀನು ದ್ವಾರ ತಲುಪಿದಿರಿ! 3 ನಕ್ಷತ್ರಗಳು."
+ },
+ {
+  "lang": "en",
+  "key": "736f77a3",
+  "text": "Turn your head left"
+ },
+ {
+  "lang": "hi",
+  "key": "e4ed07df",
+  "text": "सिर बाईं ओर घुमाइए"
+ },
+ {
+  "lang": "kn",
+  "key": "0514a8e8",
+  "text": "ತಲೆಯನ್ನು ಎಡಕ್ಕೆ ತಿರುಗಿಸಿ"
+ },
+ {
+  "lang": "en",
+  "key": "63df9a23",
+  "text": "Now turn right"
+ },
+ {
+  "lang": "hi",
+  "key": "90ce960f",
+  "text": "अब दाईं ओर घुमाइए"
+ },
+ {
+  "lang": "kn",
+  "key": "610a3abd",
+  "text": "ಈಗ ಬಲಕ್ಕೆ ತಿರುಗಿಸಿ"
+ },
+ {
+  "lang": "en",
+  "key": "d597c3e6",
+  "text": "Look up"
+ },
+ {
+  "lang": "hi",
+  "key": "8e19a1b7",
+  "text": "ऊपर देखिए"
+ },
+ {
+  "lang": "kn",
+  "key": "e8818e94",
+  "text": "ಮೇಲೆ ನೋಡಿ"
+ },
+ {
+  "lang": "en",
+  "key": "0b287c03",
+  "text": "Now look down"
+ },
+ {
+  "lang": "hi",
+  "key": "449c2877",
+  "text": "अब नीचे देखिए"
+ },
+ {
+  "lang": "kn",
+  "key": "3c0e2679",
+  "text": "ಈಗ ಕೆಳಗೆ ನೋಡಿ"
+ },
+ {
+  "lang": "en",
+  "key": "cfcee493",
+  "text": "Raise your eyebrows"
+ },
+ {
+  "lang": "hi",
+  "key": "382169d8",
+  "text": "भौंहें ऊपर उठाइए"
+ },
+ {
+  "lang": "kn",
+  "key": "22f8ca4a",
+  "text": "ಹುಬ್ಬುಗಳನ್ನು ಮೇಲಕ್ಕೆ ಎತ್ತಿ"
+ },
+ {
+  "lang": "en",
+  "key": "07104649",
+  "text": "Once more — eyebrows up"
+ },
+ {
+  "lang": "hi",
+  "key": "a2bee5db",
+  "text": "एक बार फिर — भौंहें ऊपर"
+ },
+ {
+  "lang": "kn",
+  "key": "04f2c5c0",
+  "text": "ಇನ್ನೊಮ್ಮೆ — ಹುಬ್ಬು ಮೇಲೆ"
+ },
+ {
+  "lang": "en",
+  "key": "5f24b89a",
+  "text": "Open your mouth"
+ },
+ {
+  "lang": "hi",
+  "key": "e8ce60b8",
+  "text": "मुँह खोलिए"
+ },
+ {
+  "lang": "kn",
+  "key": "296e45cf",
+  "text": "ಬಾಯಿ ತೆರೆಯಿರಿ"
+ },
+ {
+  "lang": "en",
+  "key": "ab1f1d5b",
+  "text": "Open it again"
+ },
+ {
+  "lang": "hi",
+  "key": "ad078470",
+  "text": "फिर से खोलिए"
+ },
+ {
+  "lang": "kn",
+  "key": "0aabc11e",
+  "text": "ಮತ್ತೆ ತೆರೆಯಿರಿ"
+ },
+ {
+  "lang": "en",
+  "key": "38c18286",
+  "text": "Give a big smile"
+ },
+ {
+  "lang": "hi",
+  "key": "9d60e944",
+  "text": "बड़ी सी मुस्कान दीजिए"
+ },
+ {
+  "lang": "kn",
+  "key": "09656f3e",
+  "text": "ದೊಡ್ಡದಾಗಿ ಮುಗುಳ್ನಗಿ"
+ },
+ {
+  "lang": "en",
+  "key": "b8b6e3ea",
+  "text": "Smile again"
+ },
+ {
+  "lang": "hi",
+  "key": "d91eb50f",
+  "text": "फिर से मुस्कुराइए"
+ },
+ {
+  "lang": "kn",
+  "key": "7e307e37",
+  "text": "ಮತ್ತೊಮ್ಮೆ ಮುಗುಳ್ನಗಿ"
+ },
+ {
+  "lang": "en",
+  "key": "fc3da91f",
+  "text": "Puff out your cheeks"
+ },
+ {
+  "lang": "hi",
+  "key": "a7d1ddf7",
+  "text": "गाल फुलाइए"
+ },
+ {
+  "lang": "kn",
+  "key": "5f9905d0",
+  "text": "ಕೆನ್ನೆಗಳನ್ನು ಉಬ್ಬಿಸಿ"
+ },
+ {
+  "lang": "en",
+  "key": "f45aa699",
+  "text": "Puff them again"
+ },
+ {
+  "lang": "hi",
+  "key": "3d23d012",
+  "text": "फिर से गाल फुलाइए"
+ },
+ {
+  "lang": "kn",
+  "key": "5ac26873",
+  "text": "ಮತ್ತೆ ಕೆನ್ನೆ ಉಬ್ಬಿಸಿ"
+ },
+ {
+  "lang": "en",
+  "key": "3a64ec1a",
+  "text": "Move your mouth to the left"
+ },
+ {
+  "lang": "hi",
+  "key": "78ba946f",
+  "text": "मुँह बाईं ओर ले जाइए"
+ },
+ {
+  "lang": "kn",
+  "key": "1607b0df",
+  "text": "ಬಾಯಿಯನ್ನು ಎಡಕ್ಕೆ ಸರಿಸಿ"
+ },
+ {
+  "lang": "en",
+  "key": "627f9252",
+  "text": "Now to the right"
+ },
+ {
+  "lang": "hi",
+  "key": "05cc3422",
+  "text": "अब दाईं ओर"
+ },
+ {
+  "lang": "kn",
+  "key": "aeb32284",
+  "text": "ಈಗ ಬಲಕ್ಕೆ"
+ },
+ {
+  "lang": "en",
+  "key": "4630dd19",
+  "text": "Close your eyes and hold"
+ },
+ {
+  "lang": "hi",
+  "key": "5b20cd65",
+  "text": "आँखें बंद करके रखिए"
+ },
+ {
+  "lang": "kn",
+  "key": "9e54b3fd",
+  "text": "ಕಣ್ಣು ಮುಚ್ಚಿ ಹಿಡಿಯಿರಿ"
+ },
+ {
+  "lang": "en",
+  "key": "7dd0fa22",
+  "text": "Close them once more"
+ },
+ {
+  "lang": "hi",
+  "key": "bfdd2d4b",
+  "text": "एक बार फिर आँखें बंद कीजिए"
+ },
+ {
+  "lang": "kn",
+  "key": "7f041f05",
+  "text": "ಇನ್ನೊಮ್ಮೆ ಕಣ್ಣು ಮುಚ್ಚಿ"
+ },
+ {
+  "lang": "en",
+  "key": "3905dd01",
+  "text": "Dawn Fields"
+ },
+ {
+  "lang": "hi",
+  "key": "191e268f",
+  "text": "भोर के खेत"
+ },
+ {
+  "lang": "kn",
+  "key": "21583d86",
+  "text": "ಮುಂಜಾನೆಯ ಹೊಲಗಳು"
+ },
+ {
+  "lang": "en",
+  "key": "33963e7c",
+  "text": "Learn to fly — you can't fail here"
+ },
+ {
+  "lang": "hi",
+  "key": "3b272fd5",
+  "text": "उड़ना सीखिए — यहाँ आप हार नहीं सकते"
+ },
+ {
+  "lang": "kn",
+  "key": "156520dc",
+  "text": "ಹಾರಲು ಕಲಿಯಿರಿ — ಇಲ್ಲಿ ಸೋಲೇ ಇಲ್ಲ"
+ },
+ {
+  "lang": "en",
+  "key": "6f9ce279",
+  "text": "At dawn, farmers light diyas in the fields to welcome the sun. Your flight lit up the whole valley!"
+ },
+ {
+  "lang": "hi",
+  "key": "45ea4336",
+  "text": "भोर में किसान सूरज के स्वागत में खेतों में दीये जलाते हैं। आपकी उड़ान ने पूरी घाटी रोशन कर दी!"
+ },
+ {
+  "lang": "kn",
+  "key": "2ea306af",
+  "text": "ಮುಂಜಾನೆ ರೈತರು ಸೂರ್ಯನನ್ನು ಸ್ವಾಗತಿಸಲು ಹೊಲಗಳಲ್ಲಿ ದೀಪ ಹಚ್ಚುತ್ತಾರೆ. ನಿಮ್ಮ ಹಾರಾಟ ಇಡೀ ಕಣಿವೆಯನ್ನು ಬೆಳಗಿಸಿತು!"
+ },
+ {
+  "lang": "en",
+  "key": "3a2438ed",
+  "text": "Festival City"
+ },
+ {
+  "lang": "hi",
+  "key": "751b86cb",
+  "text": "त्योहारों का शहर"
+ },
+ {
+  "lang": "kn",
+  "key": "211fdac9",
+  "text": "ಹಬ್ಬದ ನಗರ"
+ },
+ {
+  "lang": "en",
+  "key": "4a70bc78",
+  "text": "Rooftops, kite strings and caged birds"
+ },
+ {
+  "lang": "hi",
+  "key": "9ab3ffa9",
+  "text": "छतें, पतंग की डोरियाँ और पिंजरे में बंद पक्षी"
+ },
+ {
+  "lang": "kn",
+  "key": "3c61ba4f",
+  "text": "ಮಾಳಿಗೆಗಳು, ಗಾಳಿಪಟದ ದಾರಗಳು ಮತ್ತು ಪಂಜರದ ಹಕ್ಕಿಗಳು"
+ },
+ {
+  "lang": "en",
+  "key": "aba910f8",
+  "text": "On Diwali night, every rooftop in the city glows with lamps. The birds you freed are singing over the streets!"
+ },
+ {
+  "lang": "hi",
+  "key": "200722f8",
+  "text": "दिवाली की रात शहर की हर छत दीयों से जगमगाती है। आपके आज़ाद किए पक्षी गलियों के ऊपर गा रहे हैं!"
+ },
+ {
+  "lang": "kn",
+  "key": "a55b7d27",
+  "text": "ದೀಪಾವಳಿ ರಾತ್ರಿ ನಗರದ ಪ್ರತಿ ಮಾಳಿಗೆಯೂ ದೀಪಗಳಿಂದ ಹೊಳೆಯುತ್ತದೆ. ನೀವು ಬಿಡಿಸಿದ ಹಕ್ಕಿಗಳು ಬೀದಿಗಳ ಮೇಲೆ ಹಾಡುತ್ತಿವೆ!"
+ },
+ {
+  "lang": "en",
+  "key": "cfb82794",
+  "text": "Sankranti Skies"
+ },
+ {
+  "lang": "hi",
+  "key": "ed8092c0",
+  "text": "संक्रांति का आसमान"
+ },
+ {
+  "lang": "kn",
+  "key": "f2e43d5e",
+  "text": "ಸಂಕ್ರಾಂತಿ ಆಕಾಶ"
+ },
+ {
+  "lang": "en",
+  "key": "738db956",
+  "text": "The kite festival — fly with friendly kites"
+ },
+ {
+  "lang": "hi",
+  "key": "7d7bfa95",
+  "text": "पतंग उत्सव — दोस्त पतंगों के साथ उड़िए"
+ },
+ {
+  "lang": "kn",
+  "key": "7800d03e",
+  "text": "ಗಾಳಿಪಟ ಹಬ್ಬ — ಸ್ನೇಹಿ ಗಾಳಿಪಟಗಳ ಜೊತೆ ಹಾರಿ"
+ },
+ {
+  "lang": "en",
+  "key": "52345a83",
+  "text": "On Makar Sankranti, families fly kites from their rooftops and share til-gud sweets. Today, you flew with them!"
+ },
+ {
+  "lang": "hi",
+  "key": "6507eb86",
+  "text": "मकर संक्रांति पर परिवार छतों से पतंग उड़ाते हैं और तिल-गुड़ बाँटते हैं। आज आप भी उनके साथ उड़े!"
+ },
+ {
+  "lang": "kn",
+  "key": "238e1a92",
+  "text": "ಮಕರ ಸಂಕ್ರಾಂತಿಯಂದು ಕುಟುಂಬಗಳು ಮಾಳಿಗೆಯಿಂದ ಗಾಳಿಪಟ ಹಾರಿಸಿ ಎಳ್ಳು-ಬೆಲ್ಲ ಹಂಚುತ್ತಾರೆ. ಇಂದು ನೀವೂ ಅವರೊಂದಿಗೆ ಹಾರಿದಿರಿ!"
+ },
+ {
+  "lang": "en",
+  "key": "9b533fca",
+  "text": "Monsoon Storm"
+ },
+ {
+  "lang": "hi",
+  "key": "0fa01e02",
+  "text": "मानसून का तूफ़ान"
+ },
+ {
+  "lang": "kn",
+  "key": "1171e44c",
+  "text": "ಮುಂಗಾರು ಬಿರುಗಾಳಿ"
+ },
+ {
+  "lang": "en",
+  "key": "9f763035",
+  "text": "Wind gusts and lightning — the grand finale"
+ },
+ {
+  "lang": "hi",
+  "key": "2bfaf37d",
+  "text": "तेज़ हवाएँ और बिजली — आख़िरी मुक़ाबला"
+ },
+ {
+  "lang": "kn",
+  "key": "71af2b38",
+  "text": "ಬಿರುಗಾಳಿ ಮತ್ತು ಮಿಂಚು — ಅಂತಿಮ ಹಂತ"
+ },
+ {
+  "lang": "en",
+  "key": "cb73f686",
+  "text": "The monsoon brings rain to every field and river. You flew bravely through the storm — the farmers are smiling!"
+ },
+ {
+  "lang": "hi",
+  "key": "1a47cb85",
+  "text": "मानसून हर खेत और नदी में बारिश लाता है। आप तूफ़ान में बहादुरी से उड़े — किसान मुस्कुरा रहे हैं!"
+ },
+ {
+  "lang": "kn",
+  "key": "bac6e474",
+  "text": "ಮುಂಗಾರು ಪ್ರತಿ ಹೊಲ ಮತ್ತು ನದಿಗೆ ಮಳೆ ತರುತ್ತದೆ. ನೀವು ಬಿರುಗಾಳಿಯಲ್ಲಿ ಧೈರ್ಯದಿಂದ ಹಾರಿದಿರಿ — ರೈತರು ನಗುತ್ತಿದ್ದಾರೆ!"
+ },
+ {
+  "lang": "en",
+  "key": "27e80837",
+  "text": "Steer toward the glowing diyas to collect them"
+ },
+ {
+  "lang": "hi",
+  "key": "92d42acc",
+  "text": "चमकते दीयों की ओर उड़कर उन्हें इकट्ठा कीजिए"
+ },
+ {
+  "lang": "kn",
+  "key": "a91838a3",
+  "text": "ಹೊಳೆಯುವ ದೀಪಗಳ ಕಡೆ ಹಾರಿ ಅವುಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ"
+ },
+ {
+  "lang": "en",
+  "key": "293bdeba",
+  "text": "Fly through the wind rings — boost inside them for bonus points"
+ },
+ {
+  "lang": "hi",
+  "key": "fb7120d6",
+  "text": "हवा के छल्लों के बीच से उड़िए — अंदर बूस्ट करने पर बोनस अंक मिलेंगे"
+ },
+ {
+  "lang": "kn",
+  "key": "8af7e438",
+  "text": "ಗಾಳಿಯ ಉಂಗುರಗಳ ಮೂಲಕ ಹಾರಿ — ಒಳಗೆ ಬೂಸ್ಟ್ ಮಾಡಿದರೆ ಬೋನಸ್ ಅಂಕಗಳು"
+ },
+ {
+  "lang": "en",
+  "key": "aaaabf96",
+  "text": "Storm clouds ahead — steer around them"
+ },
+ {
+  "lang": "hi",
+  "key": "74af1bed",
+  "text": "आगे तूफ़ानी बादल हैं — उनसे बचकर उड़िए"
+ },
+ {
+  "lang": "kn",
+  "key": "3ad2082a",
+  "text": "ಮುಂದೆ ಬಿರುಗಾಳಿ ಮೋಡಗಳಿವೆ — ಅವುಗಳನ್ನು ತಪ್ಪಿಸಿ ಹಾರಿ"
+ },
+ {
+  "lang": "en",
+  "key": "8225b520",
+  "text": "Reach the lantern gate!"
+ },
+ {
+  "lang": "hi",
+  "key": "b56bfabd",
+  "text": "लालटेन वाले द्वार तक पहुँचिए!"
+ },
+ {
+  "lang": "kn",
+  "key": "26cb667a",
+  "text": "ಲಾಟೀನು ದ್ವಾರವನ್ನು ತಲುಪಿ!"
+ },
+ {
+  "lang": "en",
+  "key": "6484aeed",
+  "text": "Free the caged birds — they join your flock and pull diyas closer"
+ },
+ {
+  "lang": "hi",
+  "key": "4edb68e8",
+  "text": "पिंजरे के पक्षियों को आज़ाद कीजिए — वे आपके झुंड में शामिल होकर दीयों को पास खींचेंगे"
+ },
+ {
+  "lang": "kn",
+  "key": "a7926be0",
+  "text": "ಪಂಜರದ ಹಕ್ಕಿಗಳನ್ನು ಬಿಡಿಸಿ — ಅವು ನಿಮ್ಮ ಹಿಂಡು ಸೇರಿ ದೀಪಗಳನ್ನು ಹತ್ತಿರ ತರುತ್ತವೆ"
+ },
+ {
+  "lang": "en",
+  "key": "cc98cde4",
+  "text": "Watch for kite strings — fly through the gap"
+ },
+ {
+  "lang": "hi",
+  "key": "9cb769f9",
+  "text": "पतंग की डोरियों से सावधान — खाली जगह से निकलिए"
+ },
+ {
+  "lang": "kn",
+  "key": "609cdab6",
+  "text": "ಗಾಳಿಪಟದ ದಾರಗಳ ಬಗ್ಗೆ ಎಚ್ಚರ — ಖಾಲಿ ಜಾಗದಲ್ಲಿ ಹಾರಿ"
+ },
+ {
+  "lang": "en",
+  "key": "f5351534",
+  "text": "Friendly kites fill the sky — follow their trail of diyas"
+ },
+ {
+  "lang": "hi",
+  "key": "b2c18638",
+  "text": "आसमान दोस्त पतंगों से भरा है — उनके दीयों के रास्ते पर चलिए"
+ },
+ {
+  "lang": "kn",
+  "key": "c833fe94",
+  "text": "ಆಕಾಶ ತುಂಬಾ ಸ್ನೇಹಿ ಗಾಳಿಪಟಗಳು — ಅವುಗಳ ದೀಪಗಳ ದಾರಿಯನ್ನು ಅನುಸರಿಸಿ"
+ },
+ {
+  "lang": "en",
+  "key": "002fa3b1",
+  "text": "Wind gusts push you sideways — lean against them"
+ },
+ {
+  "lang": "hi",
+  "key": "9f68584f",
+  "text": "तेज़ हवा आपको किनारे की ओर धकेलेगी — उल्टी दिशा में झुकिए"
+ },
+ {
+  "lang": "kn",
+  "key": "d26fd42e",
+  "text": "ಗಾಳಿ ನಿಮ್ಮನ್ನು ಪಕ್ಕಕ್ಕೆ ತಳ್ಳುತ್ತದೆ — ಎದುರು ದಿಕ್ಕಿಗೆ ಬಾಗಿ"
+ },
+ {
+  "lang": "en",
+  "key": "e6ea6de8",
+  "text": "I know my moves"
+ },
+ {
+  "lang": "hi",
+  "key": "a681d926",
+  "text": "मुझे अपनी हरकतें पता हैं"
+ },
+ {
+  "lang": "kn",
+  "key": "6df287fc",
+  "text": "ನನ್ನ ಚಲನೆಗಳು ನನಗೆ ಗೊತ್ತು"
+ },
+ {
+  "lang": "en",
+  "key": "8bd164fe",
+  "text": "First flight"
+ },
+ {
+  "lang": "hi",
+  "key": "892bbc65",
+  "text": "पहली उड़ान"
+ },
+ {
+  "lang": "kn",
+  "key": "ea776482",
+  "text": "ಮೊದಲ ಹಾರಾಟ"
+ },
+ {
+  "lang": "en",
+  "key": "6c16e8bf",
+  "text": "Lamp lighter"
+ },
+ {
+  "lang": "hi",
+  "key": "c2008c9c",
+  "text": "दीया जलाने वाले"
+ },
+ {
+  "lang": "kn",
+  "key": "f98344e6",
+  "text": "ದೀಪ ಹಚ್ಚುವವರು"
+ },
+ {
+  "lang": "en",
+  "key": "a14093f8",
+  "text": "Festival of lights"
+ },
+ {
+  "lang": "hi",
+  "key": "ea1f429c",
+  "text": "रोशनी का त्योहार"
+ },
+ {
+  "lang": "kn",
+  "key": "01cfd577",
+  "text": "ಬೆಳಕಿನ ಹಬ್ಬ"
+ },
+ {
+  "lang": "en",
+  "key": "c743b8fb",
+  "text": "Bird friend"
+ },
+ {
+  "lang": "hi",
+  "key": "49aa76bc",
+  "text": "पक्षियों के दोस्त"
+ },
+ {
+  "lang": "kn",
+  "key": "722d5806",
+  "text": "ಹಕ್ಕಿಗಳ ಗೆಳೆಯ"
+ },
+ {
+  "lang": "en",
+  "key": "727f4ca8",
+  "text": "Flock leader"
+ },
+ {
+  "lang": "hi",
+  "key": "f8d030f6",
+  "text": "झुंड के नेता"
+ },
+ {
+  "lang": "kn",
+  "key": "5a1e7a78",
+  "text": "ಹಿಂಡಿನ ನಾಯಕ"
+ },
+ {
+  "lang": "en",
+  "key": "6efe3395",
+  "text": "Smooth glider"
+ },
+ {
+  "lang": "hi",
+  "key": "db8fc78f",
+  "text": "सधी हुई उड़ान"
+ },
+ {
+  "lang": "kn",
+  "key": "1cc39451",
+  "text": "ಸರಾಗ ಹಾರಾಟ"
+ },
+ {
+  "lang": "en",
+  "key": "9d69201c",
+  "text": "Feather-light"
+ },
+ {
+  "lang": "hi",
+  "key": "f4077bf7",
+  "text": "पंख जैसे हल्के"
+ },
+ {
+  "lang": "kn",
+  "key": "31bd6c52",
+  "text": "ಗರಿಯಷ್ಟು ಹಗುರ"
+ },
+ {
+  "lang": "en",
+  "key": "bf737e44",
+  "text": "Star flyer"
+ },
+ {
+  "lang": "hi",
+  "key": "191ae01a",
+  "text": "सितारा उड़ाका"
+ },
+ {
+  "lang": "kn",
+  "key": "362459d9",
+  "text": "ನಕ್ಷತ್ರ ಹಾರಾಟಗಾರ"
+ },
+ {
+  "lang": "en",
+  "key": "3aaed20f",
+  "text": "Kite friend"
+ },
+ {
+  "lang": "hi",
+  "key": "03380e12",
+  "text": "पतंगों के दोस्त"
+ },
+ {
+  "lang": "kn",
+  "key": "8a4d05a7",
+  "text": "ಗಾಳಿಪಟಗಳ ಗೆಳೆಯ"
+ },
+ {
+  "lang": "en",
+  "key": "39a1a31b",
+  "text": "Storm rider"
+ },
+ {
+  "lang": "hi",
+  "key": "2632f868",
+  "text": "तूफ़ान के सवार"
+ },
+ {
+  "lang": "kn",
+  "key": "2892918a",
+  "text": "ಬಿರುಗಾಳಿ ಸವಾರ"
+ },
+ {
+  "lang": "en",
+  "key": "92e8fa0e",
+  "text": "Sky explorer"
+ },
+ {
+  "lang": "hi",
+  "key": "cc465297",
+  "text": "आसमान के खोजी"
+ },
+ {
+  "lang": "kn",
+  "key": "17d087b1",
+  "text": "ಆಕಾಶ ಅನ್ವೇಷಕ"
+ },
+ {
+  "lang": "en",
+  "key": "9ce50bd6",
+  "text": "Kite and Charkhi"
+ },
+ {
+  "lang": "hi",
+  "key": "9ab460df",
+  "text": "पतंग और चरखी"
+ },
+ {
+  "lang": "kn",
+  "key": "e78cfc24",
+  "text": "ಗಾಳಿಪಟ ಮತ್ತು ಚರಕಿ"
+ },
+ {
+  "lang": "en",
+  "key": "646dbde4",
+  "text": "Calm skies"
+ },
+ {
+  "lang": "hi",
+  "key": "f0a38fee",
+  "text": "शांत आसमान"
+ },
+ {
+  "lang": "kn",
+  "key": "aeefc8ef",
+  "text": "ಶಾಂತ ಆಕಾಶ"
+ }
+]

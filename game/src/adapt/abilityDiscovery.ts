@@ -290,18 +290,20 @@ export function assignControls(scores: SignalScore[], corr: Record<string, numbe
   return mapping;
 }
 
-export function describeMapping(m: ControlMapping): { role: string; how: string }[] {
+/** Rows for the "Your Controls" card. `t` translates a fixed phrase or a signal name (identity = English). */
+export function describeMapping(m: ControlMapping, t: (key: string, signal?: boolean) => string = (k, sig) => (sig ? SIGNAL_META[k as SignalName].label : k)): { role: string; how: string }[] {
   const rows: { role: string; how: string }[] = [];
-  const axisName = (a: AxisBinding) => a.kind === "pair" ? `${SIGNAL_META[a.neg].label} ↔ ${SIGNAL_META[a.pos].label}` : SIGNAL_META[a.signal].label;
+  const sg = (n: SignalName) => t(n, true);
+  const axisName = (a: AxisBinding) => a.kind === "pair" ? `${sg(a.neg)} ↔ ${sg(a.pos)}` : sg(a.signal);
   if (m.mode === "scan") {
-    rows.push({ role: "Steer", how: "Lanes light up in turn" });
-    if (m.action) rows.push({ role: "Choose lane", how: SIGNAL_META[m.action.signal].label });
-    rows.push({ role: "Boost", how: "Automatic" });
+    rows.push({ role: t("Steer"), how: t("Lanes light up in turn") });
+    if (m.action) rows.push({ role: t("Choose lane"), how: sg(m.action.signal) });
+    rows.push({ role: t("Boost"), how: t("Automatic") });
     return rows;
   }
-  if (m.x) rows.push({ role: "Steer ←→", how: axisName(m.x) });
-  rows.push({ role: "Height", how: m.y ? axisName(m.y) + (m.y.kind === "unidir" ? " (hold to climb)" : "") : "Automatic" });
-  rows.push({ role: "Boost", how: m.action ? SIGNAL_META[m.action.signal].label : "Automatic" });
+  if (m.x) rows.push({ role: t("Steer ←→"), how: axisName(m.x) });
+  rows.push({ role: t("Height"), how: m.y ? axisName(m.y) + (m.y.kind === "unidir" ? t(" (hold to climb)") : "") : t("Automatic") });
+  rows.push({ role: t("Boost"), how: m.action ? sg(m.action.signal) : t("Automatic") });
   return rows;
 }
 

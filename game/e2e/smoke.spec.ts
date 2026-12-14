@@ -25,8 +25,8 @@ test("menu → play level 1 with keyboard → results saved → leaderboard", as
   await page.keyboard.down("ArrowUp"); await page.waitForTimeout(700); await page.keyboard.up("ArrowUp");
   await page.waitForTimeout(2500);
   await shot(page, "03-playing");
-  const score = await page.evaluate(() => (window as any).pankh.game.stats);
-  expect(score.timeMs).toBeGreaterThan(2000);
+  // Software rendering in CI is slow to start; wait for 2 s of flight time instead of wall time.
+  await expect.poll(async () => page.evaluate(() => (window as any).pankh.game.stats.timeMs), { timeout: 30_000 }).toBeGreaterThan(2000);
 
   // Pause (P) and resume.
   await page.keyboard.press("KeyP");
@@ -71,14 +71,16 @@ test("languages, sticker book, my bird and the 4th sky", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "PANKH" })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: /Kannada/ }).click();
   await expect(page.locator("#captions")).toContainText("ಪಂಖ್‌ಗೆ ಸ್ವಾಗತ");
-  await page.getByRole("button", { name: /Sticker book/ }).click();
+  // The whole player-facing UI follows the chosen language.
+  await page.getByRole("button", { name: /ಸ್ಟಿಕರ್ ಪುಸ್ತಕ/ }).click();
   await expect(page.locator(".sticker")).toHaveCount(14);
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.getByRole("button", { name: /My bird/ }).click();
+  await expect(page.locator(".sticker").first()).toContainText("ನನ್ನ ಚಲನೆಗಳು");
+  await page.getByRole("button", { name: "ಹಿಂದೆ", exact: true }).click();
+  await page.getByRole("button", { name: /ನನ್ನ ಹಕ್ಕಿ/ }).click();
   await page.getByRole("button", { name: /Peacock colours/ }).click();
   await expect(page.getByRole("button", { name: /Peacock colours/ })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.getByRole("button", { name: /Journey/ }).click();
+  await page.getByRole("button", { name: "ಹಿಂದೆ", exact: true }).click();
+  await page.getByRole("button", { name: /ಪಯಣ/ }).click();
   await expect(page.locator(".level-card")).toHaveCount(4);
   await page.getByRole("button", { name: /Sankranti Skies/ }).click();
   await expect(page.locator("#hud.active")).toBeVisible();

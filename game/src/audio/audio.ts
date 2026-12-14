@@ -1,4 +1,4 @@
-import { LANG_BCP47, type Lang } from "../i18n";
+import { LANG_BCP47, type Lang, voiceKey, SFX, type Line } from "../i18n";
 
 /**
  * Procedural audio (no asset files → tiny, offline): diya chimes on a pentatonic scale,
@@ -19,6 +19,8 @@ export class AudioEngine {
   volume = 0.8;
   music = 0.5;
   onCaption: (text: string, kind?: string) => void = () => {};
+  lang: Lang = "en";
+  private cap(key: string, kind: string, suffix = "") { const l: Line | undefined = SFX[key]; this.onCaption((l ? l[this.lang] ?? l.en : key) + suffix, kind); }
 
   /** Must be called from a user gesture. */
   unlock() {
@@ -33,6 +35,15 @@ export class AudioEngine {
     const d = this.noise.getChannelData(0);
     let last = 0;
     for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } // brown-ish noise
+  }
+
+  /** Lower the drone/rain while the narrator speaks, so every word is clear. */
+  duck(on: boolean) {
+    if (!this.ctx || !this.musicBus) return;
+    const t = this.ctx.currentTime;
+    this.musicBus.gain.cancelScheduledValues(t);
+    this.musicBus.gain.linearRampToValueAtTime(this.music * 0.35 * (on ? 0.3 : 1), t + 0.25);
+    if (this.sfxBus) { this.sfxBus.gain.cancelScheduledValues(t); this.sfxBus.gain.linearRampToValueAtTime(on ? 0.6 : 1, t + 0.2); }
   }
 
   setVolume(v: number) { this.volume = v; if (this.master) this.master.gain.value = v; }
@@ -60,18 +71,18 @@ export class AudioEngine {
   collect(combo: number) {
     const n = SCALE[Math.min(SCALE.length - 1, (combo - 1) % SCALE.length)];
     this.tone(SA * n * 2, 0.5, "sine", 0.18); this.tone(SA * n * 4, 0.3, "triangle", 0.05, 0.02);
-    this.onCaption(`♪ chime — diya collected${combo > 2 ? ` ×${combo}` : ""}`, "good");
+    this.cap("chime", "good", combo > 2 ? ` ×${combo}` : "");
   }
-  ring(boosted: boolean) { this.noiseBurst(0.5, 300, 2400, 0.35, 0.8); if (boosted) this.tone(SA * 3, 0.4, "triangle", 0.1); this.onCaption(boosted ? "whoosh — boosted ring bonus!" : "whoosh — wind ring", "good"); }
-  free() { for (let i = 0; i < 4; i++) this.tone(1800 + i * 300, 0.12, "sine", 0.12, i * 0.09); this.onCaption("chirp chirp — a bird is free and joins your flock!", "good"); }
-  hit() { this.tone(90, 0.4, "sawtooth", 0.25); this.noiseBurst(0.35, 600, 120, 0.4); this.onCaption("thud — hit a storm cloud", "bad"); }
-  stringHit() { this.tone(220, 0.25, "square", 0.12); this.tone(160, 0.3, "square", 0.1, 0.08); this.onCaption("twang — tangled in a kite string", "bad"); }
-  boost() { if (!this.ctx) return; const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime; o.type = "sawtooth"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.35); g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); const f = this.ctx.createBiquadFilter(); f.frequency.value = 1500; o.connect(f); f.connect(g); g.connect(this.sfxBus!); o.start(t); o.stop(t + 0.45); this.onCaption("swoosh — boost!", "info"); }
-  thunder() { this.noiseBurst(2.2, 180, 40, 0.7, 0.5); this.onCaption("rumble — thunder", "info"); }
-  gust(dir: number) { this.noiseBurst(1.0, 500, 900, 0.2, 0.6); this.onCaption(`wind gust pushing you ${dir > 0 ? "right" : "left"}`, "info"); }
-  gate() { [0, 2, 4, 5, 7].forEach((k, i) => this.tone(SA * (SCALE[k] ?? 2), 0.7, "triangle", 0.14, i * 0.12)); this.onCaption("fanfare — lantern gate reached!", "good"); }
-  warmupDone() { [0, 2, 4, 7].forEach((k, i) => this.tone(SA * (SCALE[k] ?? 2), 0.5, "sine", 0.12, i * 0.1)); this.onCaption("chime — warm-up complete", "good"); }
-  fail() { [5, 3, 1, 0].forEach((k, i) => this.tone(SA * SCALE[k], 0.5, "triangle", 0.12, i * 0.18)); this.onCaption("soft tones — out of feathers", "bad"); }
+  ring(boosted: boolean) { this.noiseBurst(0.5, 300, 2400, 0.35, 0.8); if (boosted) this.tone(SA * 3, 0.4, "triangle", 0.1); this.cap(boosted ? "ringBoost" : "ring", "good"); }
+  free() { for (let i = 0; i < 4; i++) this.tone(1800 + i * 300, 0.12, "sine", 0.12, i * 0.09); this.cap("free", "good"); }
+  hit() { this.tone(90, 0.4, "sawtooth", 0.25); this.noiseBurst(0.35, 600, 120, 0.4); this.cap("hit", "bad"); }
+  stringHit() { this.tone(220, 0.25, "square", 0.12); this.tone(160, 0.3, "square", 0.1, 0.08); this.cap("string", "bad"); }
+  boost() { if (!this.ctx) return; const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime; o.type = "sawtooth"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.35); g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); const f = this.ctx.createBiquadFilter(); f.frequency.value = 1500; o.connect(f); f.connect(g); g.connect(this.sfxBus!); o.start(t); o.stop(t + 0.45); this.cap("boost", "info"); }
+  thunder() { this.noiseBurst(2.2, 180, 40, 0.7, 0.5); this.cap("thunder", "info"); }
+  gust(dir: number) { this.noiseBurst(1.0, 500, 900, 0.2, 0.6); this.cap(dir > 0 ? "gustR" : "gustL", "info"); }
+  gate() { [0, 2, 4, 5, 7].forEach((k, i) => this.tone(SA * (SCALE[k] ?? 2), 0.7, "triangle", 0.14, i * 0.12)); this.cap("gate", "good"); }
+  warmupDone() { [0, 2, 4, 7].forEach((k, i) => this.tone(SA * (SCALE[k] ?? 2), 0.5, "sine", 0.12, i * 0.1)); this.cap("warmup", "good"); }
+  fail() { [5, 3, 1, 0].forEach((k, i) => this.tone(SA * SCALE[k], 0.5, "triangle", 0.12, i * 0.18)); this.cap("fail", "bad"); }
   select() { this.tone(SA * 2, 0.08, "sine", 0.1); }
   tick() { this.tone(SA * 3, 0.04, "sine", 0.05); }
   discoveryBeep(move: boolean) { this.tone(move ? SA * 3 : SA * 1.5, 0.12, "sine", 0.12); }
@@ -156,43 +167,119 @@ export function scoreVoice(v: { name: string; lang: string; localService: boolea
   return s;
 }
 
+export interface NarrationItem { texts: string[]; resolve: () => void; }
+const BASE = import.meta.env.BASE_URL;
+
+/**
+ * Narrator: plays pre-recorded voice clips (AI4Bharat Indic Parler-TTS, Indian English / Hindi /
+ * Kannada speakers) from /voice/<lang>/<key>.mp3, one after another — sentences are never cut in half.
+ * Fallback for a line without a clip: the browser voice, but ONLY if one exists for that exact
+ * language; otherwise the line is captioned and not read in a wrong-language voice.
+ */
 export class Narrator {
   enabled = true;
-  rate = 0.95;
-  pitch = 1.05;
+  rate = 1;
+  pitch = 1;
+  volume = 1;
   lang: Lang = "en";
-  preferred = "";            // a voice name chosen in Settings ("" = automatic)
+  preferred = "";
   onSpeak: (text: string) => void = () => {};
+  onBusy: (busy: boolean) => void = () => {};
   voices: SpeechSynthesisVoice[] = [];
+  private pack: Record<string, Set<string>> = {};
+  private queue: NarrationItem[] = [];
+  private playing = false;
+  private audio?: HTMLAudioElement;
+  private stopToken = 0;
+  packReady: Promise<void>;
+
   constructor() {
-    if (!("speechSynthesis" in window)) return;
-    const load = () => { this.voices = speechSynthesis.getVoices(); };
-    load();
-    speechSynthesis.addEventListener?.("voiceschanged", load);
+    if ("speechSynthesis" in window) {
+      const load = () => { this.voices = speechSynthesis.getVoices(); };
+      load();
+      speechSynthesis.addEventListener?.("voiceschanged", load);
+    }
+    this.packReady = fetch(`${BASE}voice/manifest.json`).then((r) => (r.ok ? r.json() : {})).then((m: Record<string, string[]>) => {
+      for (const [l, keys] of Object.entries(m)) this.pack[l] = new Set(keys);
+    }).catch(() => {});
   }
-  /** Voices available for a language, best first. */
+
+  /** True when every spoken line of this language has a recorded clip. */
+  hasPack(lang: Lang = this.lang) { return (this.pack[lang]?.size ?? 0) > 0; }
+  hasClip(text: string, lang: Lang = this.lang) { return this.pack[lang]?.has(voiceKey(lang, text)) ?? false; }
   candidates(lang: Lang = this.lang) {
     return this.voices.map((v) => ({ v, s: scoreVoice(v, lang) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).map((x) => x.v);
   }
-  voice(lang: Lang = this.lang): SpeechSynthesisVoice | undefined {
-    const c = this.candidates(lang);
-    return c.find((v) => v.name === this.preferred) ?? c[0];
-  }
-  hasVoice(lang: Lang = this.lang) { return this.candidates(lang).length > 0; }
+  voice(lang: Lang = this.lang) { const c = this.candidates(lang); return c.find((v) => v.name === this.preferred) ?? c[0]; }
+  hasVoice(lang: Lang = this.lang) { return this.hasPack(lang) || this.candidates(lang).length > 0; }
 
-  /** Speaks (and captions) a line. Resolves when finished, or after a safety timeout. */
-  say(text: string, interrupt = true): Promise<void> {
-    this.onSpeak(text);
-    if (!this.enabled || !("speechSynthesis" in window)) return Promise.resolve();
-    if (interrupt) speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const v = this.voice();
-    if (v) u.voice = v;
-    u.lang = v?.lang ?? LANG_BCP47[this.lang];
-    u.rate = this.rate; u.pitch = this.pitch;
+  /** Stop speaking now and drop anything queued. */
+  stop() {
+    this.stopToken++;
+    this.queue.splice(0).forEach((q) => q.resolve());
+    if (this.audio) { this.audio.pause(); this.audio = undefined; }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    this.playing = false;
+    this.onBusy(false);
+  }
+
+  /**
+   * Speak one line or a sequence of lines (each a {en, hi, kn} record, or a plain string).
+   * interrupt=true replaces what is being said; false queues after it (max 2 waiting).
+   */
+  say(input: Record<Lang, string> | Record<Lang, string>[] | string, interrupt = true): Promise<void> {
+    const arr = Array.isArray(input) ? input : [input];
+    const texts = arr.map((x) => (typeof x === "string" ? x : x[this.lang] ?? x.en));
+    this.onSpeak(texts.join(" "));
+    if (!this.enabled) return Promise.resolve();
+    if (interrupt) this.stop();
+    else if (this.queue.length >= 2) return Promise.resolve();   // never pile up chatter
+    return new Promise((resolve) => { this.queue.push({ texts, resolve }); this.pump(); });
+  }
+
+  private async pump() {
+    if (this.playing) return;
+    const item = this.queue.shift();
+    if (!item) { this.onBusy(false); return; }
+    this.playing = true; this.onBusy(true);
+    const token = this.stopToken;
+    for (const t of item.texts) {
+      if (token !== this.stopToken) break;
+      await this.speakOne(t);
+      if (token !== this.stopToken) break;
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    item.resolve();
+    if (token === this.stopToken) { this.playing = false; this.pump(); }
+  }
+
+  private speakOne(text: string): Promise<void> {
+    const lang = this.lang;
+    if (this.hasClip(text, lang)) {
+      return new Promise((res) => {
+        const a = new Audio(`${BASE}voice/${lang}/${voiceKey(lang, text)}.mp3`);
+        a.volume = Math.max(0, Math.min(1, this.volume));
+        a.playbackRate = this.rate;
+        this.audio = a;
+        const done = () => { clearTimeout(t); res(); };
+        const t = setTimeout(done, 30000);
+        a.onended = done; a.onerror = () => { this.tts(text).then(done); };
+        a.play().catch(() => this.tts(text).then(done));
+      });
+    }
+    return this.tts(text);
+  }
+
+  /** Browser voice — only for the exact language, so a line is never read in the wrong accent. */
+  private tts(text: string): Promise<void> {
+    if (!("speechSynthesis" in window)) return Promise.resolve();
+    const v = this.voice(this.lang);
+    if (!v) return Promise.resolve();
     return new Promise((res) => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = v; u.lang = v.lang; u.rate = this.rate * 0.95; u.pitch = this.pitch; u.volume = this.volume;
       const done = () => { clearTimeout(t); res(); };
-      const t = setTimeout(done, Math.min(12000, 1500 + text.length * 90));
+      const t = setTimeout(done, Math.min(15000, 1500 + text.length * 90));
       u.onend = done; u.onerror = done;
       speechSynthesis.speak(u);
     });

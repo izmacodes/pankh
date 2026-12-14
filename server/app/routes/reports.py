@@ -13,7 +13,7 @@ router = APIRouter(tags=["reports"])
 
 @router.get("/reports/{share_code}", response_model=Report)
 def report(share_code: str, db: Session = Depends(get_db)):
-    """Carer view by share code: sessions + per-session trends (range of motion, reaction). Not a medical measure."""
+    """Caregiver view by share code: sessions + per-session trends (range of motion, reaction). Not a medical measure."""
     p = db.execute(select(Player).where(Player.share_code == share_code.upper()[:8])).scalar_one_or_none()
     if not p:
         raise HTTPException(404, "not found")

@@ -17,7 +17,7 @@ A 3D flight game that starts with **Ability Discovery**, a ~45 s warm-up (relaxe
 > **Patent caution:** a public GitHub repo and demo count as public disclosure. Consult a registered patent agent before publishing anything you may want to file. This is not legal advice.
 
 ## Beneficiaries
-Players with motor, visual or speech impairments (cerebral palsy, spinal cord injury, muscular dystrophy, stroke survivors), elderly players, special-education schools, carers and physiotherapists. Personas: **Arjun, 14** (CP, good head control, wants to play with his brother) · **Meera, 62** (stroke survivor, neck exercises, Free Flight) · **Kabir, 19** (low vision, audio-first).
+Players with motor, visual or speech impairments (cerebral palsy, spinal cord injury, muscular dystrophy, stroke survivors), elderly players, special-education schools, caregivers and physiotherapists. Personas: **Arjun, 14** (CP, good head control, wants to play with his brother) · **Meera, 62** (stroke survivor, neck exercises, Free Flight) · **Kabir, 19** (low vision, audio-first).
 
 ## Why Intel AI PCs
 Continuous camera (and microphone) processing of vulnerable users should stay **local, private, offline and low-latency**. Each part of the PC has its own job: the **NPU** runs always-on vision at low power, the **Arc™ iGPU** renders the game and can run Whisper bursts, and the **CPU** runs game logic.

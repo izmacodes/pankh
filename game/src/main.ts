@@ -7,7 +7,7 @@
 import "./ui/styles.css";
 import * as THREE from "three";
 import { World } from "./core/scene";
-import { BirdView, CharkhiString, FlockView, LaneMarkers, Particles, animateEntity, makeEntityMesh } from "./core/views";
+import { BirdView, CharkhiString, FlockView, LaneMarkers, Particles, animateEntity, makeEntityMesh, makeBlobShadow, makeGate } from "./core/views";
 import { Game, type GameMode, type GameEvent } from "./core/game";
 import { LEVELS } from "./core/levels";
 import { AudioEngine, Narrator, SpatialBeacons } from "./audio/audio";
@@ -30,7 +30,7 @@ import { $, h, toast } from "./ui/dom";
 import * as Screens from "./ui/screens";
 import { EnginePanel } from "./ui/enginePanel";
 import { Hud } from "./ui/hud";
-import { T, CHEERS, COMFORT, LEVEL_TEXT, TUTORIAL_TEXT, complete as completeLine, tr, pick, LANG_BCP47 } from "./i18n";
+import { T, CHEERS, COMFORT, LEVEL_TEXT, TUTORIAL_TEXT, STICKER_TEXT, completeLine, tr, pick, LANG_BCP47, type Line } from "./i18n";
 import { BIRD_PALETTES, loadProgress, recordRun, unlock, type Sticker } from "./ui/progress";
 
 export type ScreenName = "loading" | "menu" | "discovery" | "controls" | "manual" | "calib" | "levels" | "coop" | "playing" | "results" | "settings" | "leaderboard" | "report" | "about" | "bodies" | "stickers" | "mybird";
@@ -43,6 +43,8 @@ export class App {
   particles = new Particles(this.world.scene);
   lanes = new LaneMarkers(this.world.scene);
   charkhi = new CharkhiString(this.world.scene);
+  shadow = makeBlobShadow();
+  gate?: THREE.Group;
   audio = new AudioEngine();
   beacons = new SpatialBeacons(this.audio);
   narrator = new Narrator();
@@ -86,8 +88,10 @@ export class App {
     this.applyAudioSettings();
     this.audio.onCaption = (t, k) => this.caption(t, k);
     this.narrator.onSpeak = (t) => this.caption(t, "say");
+    this.narrator.onBusy = (busy) => this.audio.duck(busy);
     this.bird.setPalette(this.world.scene, BIRD_PALETTES[this.s.birdPalette]?.colors ?? BIRD_PALETTES[0].colors);
-    this.world.glow = this.s.glow;
+    this.world.scene.add(this.shadow);
+    this.applyQuality();
     this.world.photosafe = this.s.photosafe;
     this.world.reducedMotion = this.s.reducedMotion;
     this.edge.onVoice((v) => { this.voice?.hear(v.text, v.cmd); });
@@ -151,37 +155,44 @@ export class App {
   toggleCaptions() { this.s.captions = !this.s.captions; saveSettings(this.s); toast(`Captions ${this.s.captions ? "on" : "off"}`); }
 
   /** Speak a localized line (also captioned). */
-  say(line: Record<"en" | "hi" | "kn", string> | string, interrupt = true, vars: Record<string, string | number> = {}) {
-    return this.narrator.say(typeof line === "string" ? line : tr(line, this.s.lang, vars), interrupt);
-  }
+  say(line: Line | Line[], interrupt = true) { return this.narrator.say(line, interrupt); }
   /** Short encouragement, at most every 7 s so the narrator never becomes chatty. */
   private lastCheer = 0;
-  cheer(list: Record<"en" | "hi" | "kn", string[]>, chance = 1) {
+  cheer(list: Line[], chance = 1) {
     const now = performance.now();
     if (now - this.lastCheer < 7000 || Math.random() > chance) return;
     this.lastCheer = now;
-    this.narrator.say(pick(list[this.s.lang]), false);
+    this.narrator.say(pick(list), false);
   }
   unlockSticker(id: string) { const st = unlock(loadProgress(), id); if (st) this.celebrate([st]); }
   celebrate(stickers: Sticker[]) {
     stickers.forEach((st, i) => setTimeout(() => {
-      toast(`New sticker: ${st.name} — ${st.desc}`, "good", 5000);
-      this.say(T.sticker, false, { x: st.name });
+      const tx = STICKER_TEXT[st.id];
+      toast(`${tr(T.newSticker, this.s.lang)} ${tx ? tr(tx.name, this.s.lang) : st.name}`, "good", 5000);
+      this.say(tx ? [T.newSticker, tx.name] : [T.newSticker], false);
     }, 2200 + i * 2500));
   }
 
   applyAudioSettings() {
     this.audio.setVolume(this.s.volume); this.audio.setMusic(this.s.music);
     this.narrator.lang = this.s.lang; this.narrator.preferred = this.s.voiceName; this.narrator.rate = this.s.voiceRate;
+    this.narrator.volume = Math.min(1, this.s.volume * 1.15); this.audio.lang = this.s.lang;
     this.narrator.enabled = this.s.narration || this.s.audioFirst;
     this.beacons.enabled = this.s.beacons || this.s.audioFirst;
+  }
+
+  /** Graphics quality: Auto picks "low" on integrated Intel UHD/HD graphics, then adapts to the frame rate. */
+  applyQuality() {
+    const q = this.s.graphics === "auto" ? (this.world.isIntegratedIntel ? "low" : "high") : this.s.graphics;
+    this.world.setQuality(q);
+    this.world.glow = this.s.glow && q === "high";
   }
 
   saveSettings() {
     saveSettings(this.s);
     applyA11yClasses(this.s);
     this.applyAudioSettings();
-    this.world.glow = this.s.glow; this.world.photosafe = this.s.photosafe; this.world.reducedMotion = this.s.reducedMotion;
+    this.applyQuality(); this.world.photosafe = this.s.photosafe; this.world.reducedMotion = this.s.reducedMotion;
     this.scan.periodMs = this.s.scanMs;
     if (this.face?.runtime) this.face.runtime.holdMs = this.s.blinkMs;
     this.api.saveProfile({ channel: this.dbChannel(), calibration: this.s.mapping, a11y: this.a11yProfile() });
@@ -317,6 +328,8 @@ export class App {
     this.scan = new ScanController(3, this.s.scanMs);
     this.world.setTheme(level.theme);
     this.lanes.group.visible = this.game.lanesMode;
+    this.gate = makeGate(-level.length - 3);
+    this.world.scene.add(this.gate);
     this.charkhi.line.visible = ch === "coop";
     this.audio.unlock();
     this.audio.startAmbient(level.theme === "monsoon");
@@ -327,11 +340,13 @@ export class App {
     this.session = this.api.startSession({ level: level.id, mode, channel: this.dbChannel(), engine: engineName.slice(0, 12) });
     this.metricBuf = []; this.lastMetric = 0; this.lastFlush = 0; this.blinkCount = 0;
     const lt = LEVEL_TEXT[level.id];
-    const how = control === "scan" ? tr(T.howScan, this.s.lang) : ch === "voice" ? tr(T.howVoice, this.s.lang) : "";
-    this.narrator.say(`${tr(lt.name, this.s.lang)}. ${tr(lt.sub, this.s.lang)}. ${how}`);
+    const how = control === "scan" ? [T.howScan] : ch === "voice" ? [T.howVoice] : [];
+    this.say([lt.name, lt.sub, ...how]);
   }
 
   clearGame() {
+    if (this.gate) { this.world.scene.remove(this.gate); this.gate = undefined; }
+    this.world.bank = 0; this.world.fovKick = 0;
     this.views.forEach((v) => this.world.scene.remove(v));
     this.views.clear();
     this.flock.clear();
@@ -389,8 +404,15 @@ export class App {
     this.fpsAcc += dt; this.fpsN++;
     if (this.fpsAcc >= 0.5) {
       this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
-      if (this.fps < 42 && this.world.glow) { this.lowFpsFor += 0.5; if (this.lowFpsFor > 3) { this.world.glow = false; toast("Glow effects turned off to keep the game smooth", "info"); } }
-      else this.lowFpsFor = 0;
+      // Keep it smooth on modest laptops: first drop the glow, then render fewer pixels.
+      if (this.fps < 42 && this.s.graphics !== "high" && (this.world.glow || this.world.quality === "high")) {
+        this.lowFpsFor += 0.5;
+        if (this.lowFpsFor > 3) {
+          this.lowFpsFor = 0;
+          if (this.world.glow) this.world.glow = false; else this.world.setQuality("low");
+          toast("Graphics lightened to keep the game smooth", "info");
+        }
+      } else this.lowFpsFor = 0;
     }
   }
 
@@ -404,6 +426,7 @@ export class App {
     const px = b.x, py = b.y;
     b.x += (tx - b.x) * Math.min(1, dt * 3); b.y += (ty - b.y) * Math.min(1, dt * 3);
     this.bird.update(dt, b.x, b.y, b.z, -(b.x - px) / dt * 0.08, (b.y - py) / dt * 0.06, false, false);
+    this.placeShadow(b.x, b.y, b.z);
     this.world.update(dt, b.x, b.y, b.z, 6);
     // Menu input: any channel can drive menus (scanning + activation).
     if (this.screen !== "discovery" && this.screen !== "calib" && this.screen !== "loading") {
@@ -445,6 +468,10 @@ export class App {
     const live = new Set(g.entities.map((e) => e.id));
     for (const [id, v] of this.views) if (!live.has(id)) { this.world.scene.remove(v); this.views.delete(id); }
     this.lanes.update(B.z, g.opt.control === "scan" ? this.scan.index : -1, g.lane, this.scan.progress(now), now / 1000);
+    this.placeShadow(B.x, B.y, B.z);
+    this.world.bank += (B.roll * 0.22 - this.world.bank) * Math.min(1, dt * 3);
+    this.world.fovKick += ((g.boostT > 0 ? 1 : 0) - this.world.fovKick) * Math.min(1, dt * 3);
+    if (this.gate) { const p = this.gate.userData.portal as THREE.Mesh; (p.material as THREE.MeshBasicMaterial).opacity = 0.1 + 0.08 * Math.sin(now / 300); }
     this.world.update(dt, B.x, B.y, B.z, g.speed);
     if (this.charkhi.line.visible) this.charkhi.update(new THREE.Vector3(B.x, B.y, B.z), this.world.camera, now / 1000);
 
@@ -473,6 +500,12 @@ export class App {
     }
   }
 
+  private placeShadow(x: number, y: number, z: number) {
+    this.shadow.position.set(x, -8.9, z);
+    const s = Math.max(0.4, 1.6 - (y + 9) * 0.08);
+    this.shadow.scale.setScalar(s);
+  }
+
   private onEvent(ev: GameEvent) {
     const g = this.game!;
     const p = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -497,9 +530,9 @@ export class App {
       case "boost": this.audio.boost(); break;
       case "gust": this.audio.gust(ev.dir); break;
       case "lightning": this.world.lightning(); this.audio.thunder(); break;
-      case "tutorial": { const t = TUTORIAL_TEXT[ev.text] ? tr(TUTORIAL_TEXT[ev.text], this.s.lang) : ev.text; this.hud.tutorial(t); this.lastCheer = performance.now(); this.narrator.say(t, false); break; }
+      case "tutorial": { const line = TUTORIAL_TEXT[ev.text]; this.hud.tutorial(line ? tr(line, this.s.lang) : ev.text); this.lastCheer = performance.now(); if (line) this.say(line, false); break; }
       case "lane": break;
-      case "complete": this.audio.gate(); this.particles.burst(p(g.bird.x, g.bird.y + 1, g.bird.z - 3), 0xffd166, 120, 9); this.narrator.say(completeLine(this.s.lang, g.stars())); break;
+      case "complete": this.audio.gate(); this.particles.burst(p(g.bird.x, g.bird.y + 1, g.bird.z - 3), 0xffd166, 120, 9); this.say(completeLine(g.stars())); break;
       case "fail": this.audio.fail(); this.say(T.fail); break;
       default: break;
     }

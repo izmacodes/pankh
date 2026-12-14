@@ -32,6 +32,7 @@ Every channel can pause: hold a switch for 1.5 s, say "pause", or hold your acti
 ## What's inside
 
 ```
+tools/voicepack/  voice-pack generator (Indic Parler-TTS + Whisper check) → game/public/voice/
 game/     Vite + TypeScript + Three.js game (runs in any browser)
   src/adapt/     Ability Discovery, 1€ filter, range-of-motion calibration, deliberate-blink, DDA,
                  rest suggestions, motion-aware scheduler, switch scanning, personas
@@ -61,12 +62,13 @@ docs/     overview, requirements, architecture, API spec, testing, demo script
 | 7 | Kite & Charkhi co-op (P1 steers, P2 height + boost, each on their own channel) | ✅ Intent Bus tests |
 | 8 | Audio-first: HRTF spatial beacons, narration, captions for every sound | ✅ built · 🟡 eyes-closed run by a tester |
 | 9 | Accessibility settings: contrast, colour-blind palette, text size, reduced motion, photosensitivity-safe lightning (on by default), speed 50–150%, aim assist, blink length, scan speed | ✅ |
-| 10 | Backend: anonymous players, profiles, sessions, metrics, leaderboard ranked within one channel, carer report by share code, offline queue | ✅ 7 API tests + browser E2E |
+| 10 | Backend: anonymous players, profiles, sessions, metrics, leaderboard ranked within one channel, caregiver report by share code, offline queue | ✅ 7 API tests + browser E2E |
 | 11 | Voice: Whisper on OpenVINO GenAI (offline, EN + HI lexicon). Browser Web Speech is opt-in and labelled because it may be online | ⏳ needs Whisper export + mic test, accuracy unmeasured |
 | 12 | Rest suggestions (control-signal amplitude drop → slow 15% + prompt). **Off by default and experimental; not a medical measure** | 🟡 claim only after a test log |
 | 13 | INT8 quantisation with NNCF (`engine/quantize.py`) and an FP16-vs-INT8 benchmark row | ⏳ run on Intel hardware |
-| 14 | **Narration in English, हिन्दी and ಕನ್ನಡ** with the most natural Indian voice on the device (e.g. Microsoft Edge natural voices), voice picker, speed, test button; captions in the same language; voice commands in all three languages | ✅ |
+| 14 | **Recorded narration in English, हिन्दी and ಕನ್ನಡ** — every line pre-voiced by Indian speakers with AI4Bharat Indic Parler-TTS (Apache-2.0), checked by transcribing each clip back with Whisper; played in a queue so no sentence is ever cut off; music ducks under the voice. The whole player-facing UI and all captions follow the chosen language. Voice commands work in all three languages | ✅ |
 | 15 | Encouragement for every player: friendly cheers ("Shabash!"), comfort after bumps, a **sticker book** of 14 effort-based stickers, **festival postcards** after each sky, **My bird** colours and name | ✅ |
+| 16 | 3D polish: two-jointed flapping wings, tail fan, ground shadow, lantern gate at the end of every sky, drifting clouds, camera banking, boost field-of-view and speed streaks; **Auto graphics quality** that starts light on Intel UHD/HD graphics and adapts to the frame rate | ✅ |
 
 ---
 

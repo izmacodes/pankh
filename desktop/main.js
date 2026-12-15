@@ -21,7 +21,7 @@ function apiBase() {
   for (const d of dirs) {
     try { return JSON.parse(fs.readFileSync(path.join(d, "pankh-config.json"), "utf8")).api.replace(/\/$/, ""); } catch { /* next */ }
   }
-  return process.env.PANKH_API || "https://pankh.onrender.com";
+  return process.env.PANKH_API || "https://pankh-m6b3.onrender.com";
 }
 
 function proxy(req, res) {

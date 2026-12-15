@@ -85,7 +85,7 @@ python download_models.py              # face models → OpenVINO IR
 python main.py --device best           # best = NPU if present, else GPU, else CPU
 ```
 
-In the game press **E** → **Connect** → **Use Edge for face**. The panel shows the device in use, latency, inference rate, CPU load and game FPS, and lets you switch CPU / GPU / NPU live. To let the hosted game connect to a local engine, start it with `--allow-origin https://pankh.onrender.com`.
+In the game press **E** → **Connect** → **Use Edge for face**. The panel shows the device in use, latency, inference rate, CPU load and game FPS, and lets you switch CPU / GPU / NPU live. To let the hosted game connect to a local engine, start it with `--allow-origin https://pankh-m6b3.onrender.com`.
 
 Optional:
 
@@ -105,7 +105,7 @@ npm ci
 npm run dist:win                       # → desktop/release/PANKH.exe
 ```
 
-`PANKH.exe` is portable: it runs the game offline, uses the webcam and the local Edge Engine, and sends leaderboard results to the server named in `pankh-config.json` next to the exe (`{ "api": "https://pankh.onrender.com" }`).
+`PANKH.exe` is portable: it runs the game offline, uses the webcam and the local Edge Engine, and sends leaderboard results to the server named in `pankh-config.json` next to the exe (`{ "api": "https://pankh-m6b3.onrender.com" }`).
 
 ## Deploy
 

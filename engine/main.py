@@ -38,7 +38,7 @@ from scheduler import LatencyStats, MotionAwareScheduler  # noqa: E402
 from signals import BlinkDetector, OneEuro, ear, L_EYE, R_EYE, motion  # noqa: E402
 from vision import MODELS, VisionPipeline  # noqa: E402
 
-DEFAULT_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:5180", "http://localhost:5180", "https://pankh.onrender.com", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:4173"]
+DEFAULT_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:5180", "http://localhost:5180", "https://pankh-m6b3.onrender.com", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:4173"]
 ACTION_KEYS = ("blinkL", "blinkR", "jawOpen", "browUp", "cheekPuff", "smileL", "smileR")
 
 
@@ -281,7 +281,7 @@ def main() -> None:
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--source", help="video/image file instead of the webcam")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--allow-origin", action="append", default=[], help="extra allowed web origin, e.g. https://pankh.onrender.com")
+    ap.add_argument("--allow-origin", action="append", default=[], help="extra allowed web origin, e.g. https://pankh-m6b3.onrender.com")
     ap.add_argument("--voice", action="store_true", help="enable offline Whisper voice commands")
     ap.add_argument("--whisper", default="base", choices=["tiny", "base", "small"])
     ap.add_argument("--lang", default="<|en|>", help="Whisper language token")

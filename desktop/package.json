@@ -1,0 +1,37 @@
+{
+  "name": "pankh-desktop",
+  "productName": "PANKH",
+  "version": "1.0.0",
+  "description": "PANKH — the game that learns your body (Windows desktop build)",
+  "author": "Afeefa Izma",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "copy-game": "node copy-game.mjs",
+    "start": "npm run copy-game && electron .",
+    "dist:win": "npm run copy-game && electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.pankh.game",
+    "productName": "PANKH",
+    "files": [
+      "main.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "PANKH.exe"
+    },
+    "directories": {
+      "output": "release"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

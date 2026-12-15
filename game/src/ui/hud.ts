@@ -2,6 +2,7 @@
 import type { App } from "../main";
 import { $, h, toast } from "./dom";
 import { icon, ic } from "./icons";
+import { drawFaceDots } from "./faceDots";
 import { UI, LEVEL_TEXT, CHANNEL_TEXT, tr } from "../i18n";
 import { describeL } from "./screens";
 import type { ReadIntent } from "../input/intentBus";
@@ -48,10 +49,9 @@ export class Hud {
         e("meterWrap", h("div.action-meter", { title: "Your action signal", style: { display: a.face?.runtime?.mapping.action ? "" : "none" } }, e("meter", h("i")))),
       ),
     );
-    if (a.source?.video || a.face) {
-      this.pip = h("canvas", { width: 200, height: 150, "aria-hidden": "true" }) as HTMLCanvasElement;
-      const wrap = h("div.pip", { title: "Camera (stays on this device)" });
-      if (a.source?.video) { const v = a.source.video; v.setAttribute("aria-hidden", "true"); wrap.append(v); }
+    if (a.source || a.face) {
+      this.pip = h("canvas.dots", { width: 240, height: 180, "aria-hidden": "true" }) as HTMLCanvasElement;
+      const wrap = h("div.pip", { title: "Face dots only — your camera image is never shown" });
       wrap.append(this.pip, e("lost", h("div.lost", { style: { display: "none" } }, "Face not visible")));
       this.root.append(wrap);
     } else this.pip = undefined;
@@ -85,13 +85,7 @@ export class Hud {
 
   private drawPip() {
     const c = this.pip, f = this.app.face?.last;
-    if (!c) return;
-    const ctx = c.getContext("2d")!;
-    ctx.clearRect(0, 0, c.width, c.height);
-    if (!f?.landmarks) return;
-    ctx.fillStyle = "#5ce1e6";
-    const L = f.landmarks;
-    for (let i = 0; i < L.length; i += 2) { ctx.beginPath(); ctx.arc(L[i] * c.width, L[i + 1] * c.height, 2, 0, 7); ctx.fill(); }
+    if (c) drawFaceDots(c, f?.landmarks, !!f?.face);
   }
 
   faceLost(lost: boolean) { const el = this.els.lost; if (el) el.style.display = lost ? "" : "none"; }

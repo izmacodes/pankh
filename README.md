@@ -31,6 +31,9 @@ Every input can pause: hold a switch for 1.5 s, say "pause", or hold your action
 
 - **4 skies:** Dawn Fields (practice, no fail), Festival City, Sankranti Skies (kite festival) and Monsoon Storm (finale), with diyas, wind rings, caged birds that join your flock, storm clouds, kite strings, gusts, lightning (photosensitivity-safe by default) and a lantern gate.
 - **Ability Discovery:** 8 prompts announced before each "Now!", live "I saw that!" feedback, 14 face signals scored by controllability (Fisher ratio), repeatability, onset speed and independence; automatic fallback from full 3D to 2D lanes to one-signal scanning.
+- **Hands-free everywhere:** your face movements also drive the menus (turn to move the highlight, your action to choose), and **voice control** lets you say any button's name, "next", "select", "back", and "left / right / boost / pause" while flying.
+- **Kind coaching:** the game tells you when a movement isn't working ("I didn't see that one — try a slightly bigger move", "Bring your head back to the middle to fly straight", "To boost, hold your move a little longer", "Sorry, I didn't catch that…").
+- **Privacy preview:** the camera image is never shown — only a glowing dot outline of your face.
 - **Personal calibration:** range-of-motion learning, 1€ filtering and deliberate long-blink detection that ignores natural blinks.
 - **Adaptive difficulty:** keeps each player near 70% success, shown as an Assist meter, with a chart of how the game adapted on the results screen.
 - **Accessible by design:** one-switch scanning for lanes and menus, 3D sound beacons and narration for audio-first play, captions for every sound, high contrast, colour-blind palette, text size, reduced motion, game speed 50–150%, aim assist.
@@ -111,8 +114,8 @@ The repository includes a Render Blueprint (`render.yaml` + `Dockerfile`): **New
 ## Tests
 
 ```bash
-cd game && npx vitest run                                  # 45 unit tests
-npx playwright install chromium && npx playwright test    # 4 end-to-end browser tests
+cd game && npx vitest run                                  # 49 unit tests
+npx playwright install chromium && npx playwright test    # 6 end-to-end browser tests
 cd .. && python -m pytest server/tests engine/tests       # 15 API and engine tests
 ```
 

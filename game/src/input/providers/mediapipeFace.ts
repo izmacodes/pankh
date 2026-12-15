@@ -10,12 +10,39 @@ import type { EngineStats, SignalSource, SourceFrame } from "./signalSource";
 const BASE = import.meta.env.BASE_URL;
 const CDN_WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm";
 const CDN_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-const PREVIEW_IDX = [1, 4, 10, 33, 133, 159, 145, 263, 362, 386, 374, 61, 291, 13, 14, 105, 334, 70, 300, 152, 234, 454, 468, 473, 50, 280, 0, 17];
+/** Landmarks drawn in the privacy "dot face": face outline, brows, eyes, irises, nose and lips. */
+export const PREVIEW_IDX = [
+  10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109,
+  70, 63, 105, 66, 107, 55, 65, 52, 53, 46, 300, 293, 334, 296, 336, 285, 295, 282, 283, 276,
+  33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246, 263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466,
+  468, 473, 1, 2, 98, 327, 168, 6, 197, 195, 5, 4,
+  61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185, 78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191,
+];
 const MOTION_IDX = [1, 33, 263, 61, 291, 152, 10];
 const ACTION_KEYS = ["blinkL", "blinkR", "jawOpen", "browUp", "cheekPuff", "smileL", "smileR"] as const;
 
-async function exists(url: string) {
-  try { const r = await fetch(url, { method: "HEAD" }); return r.ok; } catch { return false; }
+
+let shared: Promise<{ lm: FaceLandmarker; delegate: string }> | null = null;
+
+/** Load the face model once, in the background (no camera needed) — makes "Start camera" instant. */
+export function preloadFaceModel() {
+  if (shared) return shared;
+  shared = (async () => {
+    const wasmLocal = `${BASE}mediapipe/wasm`, modelLocal = `${BASE}models/face_landmarker.task`;
+    const files = await FilesetResolver.forVisionTasks(wasmLocal).catch(() => FilesetResolver.forVisionTasks(CDN_WASM));
+    const opts = (delegate: "GPU" | "CPU", model: string) => ({
+      baseOptions: { modelAssetPath: model, delegate },
+      runningMode: "VIDEO" as const, numFaces: 1,
+      outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
+    });
+    for (const model of [modelLocal, CDN_MODEL]) {
+      try { return { lm: await FaceLandmarker.createFromOptions(files, opts("GPU", model)), delegate: "GPU" }; } catch { /* next */ }
+      try { return { lm: await FaceLandmarker.createFromOptions(files, opts("CPU", model)), delegate: "CPU" }; } catch { /* next */ }
+    }
+    throw new Error("face model failed to load");
+  })();
+  shared.catch(() => { shared = null; });
+  return shared;
 }
 
 export class MediaPipeFaceSource implements SignalSource {
@@ -34,19 +61,15 @@ export class MediaPipeFaceSource implements SignalSource {
 
   async start() {
     this.video.playsInline = true; this.video.muted = true;
-    this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
-    this.video.srcObject = this.stream;
+    // Camera and model start in parallel; the model is usually already preloaded.
+    const [stream, model] = await Promise.all([
+      navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false }),
+      preloadFaceModel(),
+    ]);
+    this.stream = stream;
+    this.video.srcObject = stream;
     await this.video.play();
-    const wasm = (await exists(`${BASE}mediapipe/wasm/vision_wasm_internal.wasm`)) ? `${BASE}mediapipe/wasm` : CDN_WASM;
-    const model = (await exists(`${BASE}models/face_landmarker.task`)) ? `${BASE}models/face_landmarker.task` : CDN_MODEL;
-    const files = await FilesetResolver.forVisionTasks(wasm);
-    const opts = (delegate: "GPU" | "CPU") => ({
-      baseOptions: { modelAssetPath: model, delegate },
-      runningMode: "VIDEO" as const, numFaces: 1,
-      outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
-    });
-    try { this.lm = await FaceLandmarker.createFromOptions(files, opts("GPU")); }
-    catch { this.delegate = "CPU"; this.lm = await FaceLandmarker.createFromOptions(files, opts("CPU")); }
+    this.lm = model.lm; this.delegate = model.delegate;
     this.running = true;
     this.loop();
   }
@@ -95,8 +118,7 @@ export class MediaPipeFaceSource implements SignalSource {
   stop() {
     this.running = false;
     this.stream?.getTracks().forEach((t) => t.stop());
-    this.lm?.close();
-    this.lm = undefined;
+    this.lm = undefined;   // the shared model stays loaded for next time
   }
   onFrame(cb: (f: SourceFrame) => void) { this.cb = cb; }
   setAdaptive(on: boolean) { this.sched.adaptive = on; }

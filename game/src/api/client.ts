@@ -49,7 +49,18 @@ export class ApiClient {
   }
 
   async ensurePlayer(handle: string): Promise<Player | null> {
-    if (this.player) return this.player;
+    if (this.player) {
+      // The server may have been reset (e.g. a free host restarting): if it no longer knows this
+      // player, register again instead of silently failing every save.
+      try { await this.req("GET", `/players/${this.player.id}/profile`); return this.player; }
+      catch (e) {
+        const st = (e as { status?: number }).status;
+        if (st !== 401 && st !== 404) return this.player;      // offline: keep it, sync later
+        handle = this.player.handle || handle;
+        this.player = null; this.queue = []; this.sessionMap = {};
+        localStorage.removeItem(PKEY); this.persist();
+      }
+    }
     try {
       const p = await this.req<Omit<Player, "handle">>("POST", "/players", { handle }, false);
       this.player = { ...p, handle };
@@ -119,5 +130,6 @@ export class ApiClient {
     const q = new URLSearchParams({ level: String(level) }); if (channel) q.set("channel", channel);
     try { return await this.req("GET", `/leaderboard?${q}`, undefined, false); } catch { return []; }
   }
+  /** Throws an Error with .status 404 (unknown code) or no status (offline). */
   async report(code: string): Promise<any> { return this.req("GET", `/reports/${encodeURIComponent(code)}`, undefined, false); }
 }

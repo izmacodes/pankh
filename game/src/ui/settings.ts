@@ -37,6 +37,7 @@ export interface Settings {
   birdPalette: number;
   birdName: string;
   graphics: "auto" | "high" | "low";
+  voiceControl: boolean;    // say button names / next / select / back, and game commands
 }
 
 export const DEFAULTS: Settings = {
@@ -45,7 +46,7 @@ export const DEFAULTS: Settings = {
   photosafe: true, captions: true, narration: true, audioFirst: false, beacons: false,
   volume: 0.8, music: 0.5, blinkMs: 400, scanMs: 1200, scanMenus: false, restSuggestions: false,
   glow: true, engineUrl: "http://127.0.0.1:8765", preferEdge: true, browserVoice: false, coopP2: "keys",
-  lang: "en", voiceName: "", voiceRate: 1, pace: "standard", birdPalette: 0, birdName: "Pankh", graphics: "auto",
+  lang: "en", voiceName: "", voiceRate: 1, pace: "standard", birdPalette: 0, birdName: "Pankh", graphics: "auto", voiceControl: false,
 };
 
 const KEY = "pankh.settings.v1";

@@ -11,7 +11,7 @@ export class MenuScanner {
   private lastNudge = 0;
   constructor(private root: HTMLElement) {}
 
-  private items(): HTMLElement[] {
+  items(): HTMLElement[] {
     const modal = this.root.querySelector<HTMLElement>(".screen.active .modal, .screen.active");
     const scope = modal ?? this.root;
     return [...scope.querySelectorAll<HTMLElement>("button:not([disabled]), [data-scan]")].filter((e) => e.offsetParent !== null && !e.closest(".no-scan"));

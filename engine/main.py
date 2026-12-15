@@ -38,7 +38,7 @@ from scheduler import LatencyStats, MotionAwareScheduler  # noqa: E402
 from signals import BlinkDetector, OneEuro, ear, L_EYE, R_EYE, motion  # noqa: E402
 from vision import MODELS, VisionPipeline  # noqa: E402
 
-DEFAULT_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:5180", "http://localhost:5180", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:4173"]
+DEFAULT_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:5180", "http://localhost:5180", "https://pankh.onrender.com", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:4173"]
 ACTION_KEYS = ("blinkL", "blinkR", "jawOpen", "browUp", "cheekPuff", "smileL", "smileR")
 
 

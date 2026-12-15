@@ -216,3 +216,7 @@ select.text { background: var(--indigo); border: 2px solid var(--line); border-r
 .swatches { display: flex; gap: 4px; } .swatches i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); }
 
 @keyframes fadeonly { from { opacity: 0; } to { opacity: 1; } }
+
+/* Privacy face-dots preview (no camera image) */
+canvas.dots { transform: none !important; background: #07061f; }
+.cam-wrap canvas.dots, .pip canvas.dots { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }

@@ -15,10 +15,13 @@ import { IntentBus, type ReadIntent } from "./input/intentBus";
 import { KeyboardProvider } from "./input/providers/keyboard";
 import { GamepadProvider } from "./input/providers/gamepad";
 import { SwitchProvider } from "./input/providers/switchScan";
-import { MediaPipeFaceSource } from "./input/providers/mediapipeFace";
+import { MediaPipeFaceSource, preloadFaceModel } from "./input/providers/mediapipeFace";
 import { EdgeEngineSource } from "./input/providers/edgeEngine";
 import { FaceChannel } from "./input/providers/faceChannel";
 import { VoiceProvider } from "./input/providers/voice";
+import { SpeechListener } from "./input/speechListener";
+import { matchCommand } from "./input/voiceCommands";
+import { interpret, buttonLabel } from "./ui/voiceNav";
 import type { SignalSource, EngineStats } from "./input/providers/signalSource";
 import type { ControlMapping, ControlMode } from "./adapt/abilityDiscovery";
 import { ScanController } from "./adapt/scanning";
@@ -80,6 +83,10 @@ export class App {
   private blinkCount = 0;
   liveSignalsCb: ((f: import("./input/providers/signalSource").SourceFrame) => void) | null = null;
   inputsFor: Channel | null = null;
+  listener = new SpeechListener();
+  private coachLast: Record<string, number> = {};
+  private pinnedFor = 0;
+  private lastBoostMs = 0;
 
   constructor() {
     if (this.s.voiceRate === 0.95) this.s.voiceRate = 1;   // old default → natural speed for recorded clips
@@ -96,7 +103,10 @@ export class App {
     this.applyQuality();
     this.world.photosafe = this.s.photosafe;
     this.world.reducedMotion = this.s.reducedMotion;
-    this.edge.onVoice((v) => { this.voice?.hear(v.text, v.cmd); });
+    this.edge.onVoice((v) => this.onSpeech(v.text, true, v.cmd));
+    this.listener.onWord = (w) => this.onSpeech(w, false);
+    this.listener.onFinal = (t) => this.onSpeech(t, true);
+    this.listener.onState = () => { if (this.screen === "menu" || this.screen === "settings") this.show(this.screen); };
     this.edge.onStatus((up) => { this.edgeUp = up; this.engine.refresh(); if (!up && this.source === this.edge) this.fallbackToBrowser(); });
     addEventListener("keydown", (e) => {
       if (e.code === "KeyE" && (e.target as HTMLElement)?.tagName !== "INPUT" && this.screen !== "discovery") this.engine.toggle();
@@ -120,6 +130,9 @@ export class App {
       if (prof?.calibration && !this.s.mapping) { this.s.mapping = prof.calibration; saveSettings(this.s); }
     });
     this.show("menu");
+    this.setupMenuInputs();
+    // Warm up the face AI in the background (no camera) so "Start camera" is near-instant later.
+    if (!(this.s.preferEdge && this.edgeUp)) setTimeout(() => { preloadFaceModel().catch(() => {}); }, 1200);
   }
 
   // ---------------------------------------------------------------- screens
@@ -297,15 +310,72 @@ export class App {
       if (p2 === "keys") this.bus.add(new KeyboardProvider(2, ["ArrowUp", "ArrowDown", "Space", "KeyP", "Escape"], "keys-p2"));
       else if (p2 === "gamepad") this.bus.add(new GamepadProvider(2));
       else if (p2 === "switch") this.bus.add(new SwitchProvider(2));
-      else { this.voice = new VoiceProvider(2, this.s.browserVoice, LANG_BCP47[this.s.lang]); this.bus.add(this.voice); }
+      else { this.voice = new VoiceProvider(2, false, LANG_BCP47[this.s.lang]); this.bus.add(this.voice); }
     } else {
       this.bus.add(new KeyboardProvider(1));
       this.bus.add(new GamepadProvider(1));
       if (ch === "switch") this.bus.add(new SwitchProvider(1));
       if ((ch === "face" || ch === "head" || ch === "eyes") && this.face) { this.face.player = 1; this.bus.add(this.face); }
-      if (ch === "voice") { this.voice = new VoiceProvider(1, this.s.browserVoice, LANG_BCP47[this.s.lang]); this.voice.onHeard = (t, c) => this.caption(`Heard “${t}”${c ? " → " + c : ""}`, "say"); this.bus.add(this.voice); }
+      if (ch === "voice" || this.s.voiceControl) { this.voice = new VoiceProvider(1, false, LANG_BCP47[this.s.lang]); this.bus.add(this.voice); }
     }
     this.bus.providers.forEach((p) => p.start());
+    if (ch === "voice" || this.s.voiceControl || (ch === "coop" && this.s.coopP2 === "voice")) this.listener.start(LANG_BCP47[this.s.lang]);
+  }
+
+  /** Menus are driven by the player's own channel too (face moves the highlight, their action selects). */
+  async setupMenuInputs() {
+    const ch = this.s.channel;
+    this.configureInputs(ch);
+    const usesFace = (ch === "face" || ch === "head" || ch === "eyes") && !!this.s.mapping;
+    if (!usesFace || this.face) return;
+    try {
+      const perm = await (navigator.permissions as any)?.query({ name: "camera" });
+      if (perm?.state !== "granted") return;          // never pop a camera prompt by surprise
+      await this.ensureSource();
+      this.configureInputs(ch);
+      toast("Face controls are on — turn your head to move between buttons, use your action to choose", "info", 5000);
+    } catch { /* camera unavailable: keys / switch still work */ }
+  }
+
+  setVoiceControl(on: boolean) {
+    this.s.voiceControl = on; this.saveSettings();
+    if (on) {
+      if (!SpeechListener.supported() && !this.edgeUp) { toast("Voice control needs Chrome or Edge (or the Edge Engine with --voice)", "warn", 6000); this.s.voiceControl = false; this.saveSettings(); return; }
+      this.configureInputs(this.s.channel);
+      this.say(T.voiceOn);
+    } else { this.listener.stop(); this.configureInputs(this.s.channel); this.say(T.voiceOff); }
+  }
+
+  /** A short spoken hint, at most once per 20 s for each kind (never nags). */
+  coach(key: keyof typeof T, gapMs = 20000) {
+    const now = performance.now();
+    if (now - (this.coachLast[key] ?? -1e9) < gapMs) return;
+    this.coachLast[key] = now;
+    this.caption(tr(T[key], this.s.lang), "warn");
+    this.narrator.say(T[key], false);
+  }
+
+  /** Every spoken phrase is routed here: game commands while flying, navigation everywhere else. */
+  private onSpeech(text: string, final: boolean, preMatched?: string) {
+    const flying = this.screen === "playing" && this.game && !this.game.paused;
+    if (flying) {
+      if (!final) { if (matchCommand(text)) this.voice?.hear(text); return; }
+      if (preMatched) { this.voice?.hear(text, preMatched); return; }
+      this.caption(`Heard “${text}”`, "say");
+      if (!matchCommand(text)) this.coach("notUnderstood", 8000);
+      return;
+    }
+    if (!final) return;
+    this.caption(`Heard “${text}”`, "say");
+    const paused = this.screen === "playing" && this.game?.paused;
+    if (paused && /\b(go|resume|play|continue|start)\b/i.test(text)) { this.togglePause(false); return; }
+    const items = this.scanner.items();
+    const res = interpret(text, items.map(buttonLabel));
+    if (res.kind === "click") { items.find((el) => buttonLabel(el) === res.label)?.click(); this.scanner.reset(); }
+    else if (res.kind === "move") this.scanner.nudge(res.dir, performance.now() + 1000);
+    else if (res.kind === "select") { if (!document.querySelector(".scan-focus")) this.scanner.nudge(1, performance.now() + 1000); else this.scanner.activate(); }
+    else if (res.kind === "back") { const b = items.find((el) => buttonLabel(el) === "back"); if (b) b.click(); else if (this.screen === "playing") this.quitToMenu(); else this.show("menu"); }
+    else this.coach("navHelp", 8000);
   }
 
   // ---------------------------------------------------------------- game lifecycle
@@ -325,6 +395,7 @@ export class App {
     this.configureInputs(ch, true);
     const control = this.controlModeFor(ch);
     this.clearGame();
+    this.pinnedFor = 0; this.lastBoostMs = 0;
     this.game = new Game(level, { mode, control, speedScale: this.s.speed, assist: this.s.assist, ddaLocked: this.s.ddaLocked, coop: ch === "coop" });
     this.fatigue = new FatigueMonitor();
     this.scan = new ScanController(3, this.s.scanMs);
@@ -487,6 +558,14 @@ export class App {
     }
 
     this.hud.update(now, intent);
+    // Coaching: tell the player kindly what to change when a movement isn't working.
+    const faceCh = this.inputsFor === "face" || this.inputsFor === "head";
+    if (faceCh && !g.paused && g.opt.control !== "scan") {
+      this.pinnedFor = intent.abs && Math.abs(intent.steer[0]) > 0.95 ? this.pinnedFor + dt : 0;
+      if (this.pinnedFor > 5) { this.pinnedFor = 0; this.coach("centreHead"); }
+      if (g.boostT > 0) this.lastBoostMs = g.stats.timeMs;
+      if (this.face?.runtime?.mapping.action && g.stats.timeMs - this.lastBoostMs > 45000) { this.lastBoostMs = g.stats.timeMs; this.coach("holdBoost", 60000); }
+    }
     this.engine.tick(now);
     if (!g.paused) this.logMetrics(now);
 

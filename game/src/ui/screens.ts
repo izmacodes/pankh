@@ -13,6 +13,8 @@ import type { SourceFrame } from "../input/providers/signalSource";
 import type { GameMode } from "../core/game";
 import { PERSONAS, simulatePersona } from "../adapt/personas";
 import { icon, ic } from "./icons";
+import { drawFaceDots } from "./faceDots";
+import { SpeechListener } from "../input/speechListener";
 import { T, UI, BODIES_TEXT, PROMPT_TEXT, LEVEL_TEXT, STICKER_TEXT, SIGNAL_TEXT, ROLE_TEXT, MODE_TEXT, CHANNEL_TEXT, tr, type Line } from "../i18n";
 
 /** Translate a player-facing UI string into the chosen language. */
@@ -54,6 +56,9 @@ export function menu(app: App) {
       B("sliders", u(app, "choose"), u(app, "chooseSub"), () => app.show("manual")),
       B("kite", u(app, "coop"), u(app, "coopSub"), () => app.show("coop")),
       B("map", u(app, "journey"), `${u(app, "playingWith")}: ${channelL(app, app.s.channel)}`, () => { app.mode = "journey"; app.show("levels"); }),
+      SpeechListener.supported() || app.edgeUp
+        ? B("mic", app.s.voiceControl ? "Voice control: ON" : "Voice control: off", app.s.voiceControl ? (app.listener.active ? "Listening — say a button name, “next”, “select” or “back”" : "Starting the microphone…") : "Control every menu and the game by speaking", () => { app.setVoiceControl(!app.s.voiceControl); app.show("menu"); }, app.s.voiceControl ? ".on" : "")
+        : null,
       B("brush", u(app, "myBird"), `${app.s.birdName} · ${BIRD_PALETTES[app.s.birdPalette]?.name ?? "Saffron"}`, () => app.show("mybird")),
       B("sticker", u(app, "stickers"), u(app, "stickersOf", { n: got, m: STICKERS.length }), () => app.show("stickers")),
       B("people", u(app, "bodies"), u(app, "bodiesSub"), () => app.show("bodies")),
@@ -123,11 +128,10 @@ export function discovery(app: App) {
     const saw = h("div.saw", { "aria-hidden": "true" }, "");
     const prog = h("i");
     const count = h("p.note", {}, "");
-    const cam = h("div.cam-wrap");
-    const overlay = h("canvas", { width: 320, height: 240 }) as HTMLCanvasElement;
-    if (app.source?.video) cam.append(app.source.video);
-    else cam.append(h("div.edge-cam", {}, "Edge Engine camera (OpenVINO)"));
+    const cam = h("div.cam-wrap", { title: "Only face dots are shown — your camera image is never displayed or stored" });
+    const overlay = h("canvas.dots", { width: 480, height: 360, role: "img", "aria-label": "Face dots preview" }) as HTMLCanvasElement;
     cam.append(overlay);
+    drawFaceDots(overlay, undefined, false);
     const bars = h("div.sig-bars", { role: "img", "aria-label": "Live face signal strengths" });
     const rows = new Map<SignalName, { el: HTMLElement; bar: HTMLElement; val: HTMLElement }>();
     for (const sg of SIGNALS) {
@@ -142,13 +146,12 @@ export function discovery(app: App) {
 
     const restSum: Record<string, number> = {}, restN: Record<string, number> = {}, span: Record<string, number> = {};
     let started = false, lastKey = "", introDone = false, faceSince = 0, startAt = 0, sawShown = 0;
+    let seenThisMove = false, wasMove = false;
     app.say(T.discIntro).then(() => { introDone = true; });
 
     app.liveSignalsCb = (f: SourceFrame) => {
       const now = performance.now();
-      const ctx = overlay.getContext("2d")!;
-      ctx.clearRect(0, 0, overlay.width, overlay.height);
-      if (f.landmarks) { ctx.fillStyle = "#5ce1e6"; for (let i = 0; i < f.landmarks.length; i += 2) { ctx.beginPath(); ctx.arc(f.landmarks[i] * 320, f.landmarks[i + 1] * 240, 2.4, 0, 7); ctx.fill(); } }
+      drawFaceDots(overlay, f.landmarks, f.face);
       if (!f.face) {
         faceSince = 0;
         if (started) disc.noFace(now);
@@ -191,17 +194,25 @@ export function discovery(app: App) {
         if (ph && ph.kind === "move" && PROMPTS[ph.prompt].expects.includes(sg) && Math.abs(d) > MIN_AMP[sg]) expectedMoved = true;
       }
       // 3) Immediate, positive feedback when the asked-for movement is seen.
+      if (expectedMoved) seenThisMove = true;
       if (expectedMoved && now - sawShown > 900) { sawShown = now; saw.textContent = "✓ " + tr(T.sawIt, lang); saw.classList.remove("pop"); void saw.offsetWidth; saw.classList.add("pop"); }
     };
 
     function onPhase(ph: PhaseInfo, p: Prompt) {
       const line = PROMPT_TEXT[p.id][ph.rep];
+      // Tell the player (kindly) when the asked-for movement wasn't seen.
+      if (wasMove && !seenThisMove) {
+        saw.textContent = "• " + u(app, "notSeen");
+        saw.classList.remove("pop"); void saw.offsetWidth; saw.classList.add("pop");
+        app.caption(u(app, "notSeen"), "warn");
+      }
+      wasMove = ph.kind === "move";
+      if (ph.kind === "move") seenThisMove = false;
       if (ph.kind === "rest") {
         // Announce the move during the rest phase, so the player is ready when "Now!" comes.
         phase.className = "phase rest"; phase.textContent = tr(T.getReady, lang).toUpperCase();
         icn.innerHTML = icon("relax", 84);
         text.textContent = tr(line, lang);
-        saw.textContent = "";
         app.say(line);
       } else {
         phase.className = "phase move"; phase.textContent = tr(T.now, lang).replace("!", "").toUpperCase();
@@ -220,6 +231,7 @@ export function discovery(app: App) {
       app.saveSettings();
       app.say(res.mapping.mode === "none" ? T.discNone : T.discDone);
       app.unlockSticker("discovery");
+      app.configureInputs(app.s.channel);          // face now drives the menus too
       app.show("controls", res, disc.faceRatio);
     }
   }
@@ -316,7 +328,7 @@ export function manual(app: App) {
     if (ch === "head" || ch === "eyes") { app.show("calib", ch); return; }
     if (ch === "voice") {
       const edgeVoice = app.edgeUp && !!(await app.edge.refreshStatus()).voice;
-      if (!edgeVoice && !app.s.browserVoice) { voiceSetup(); return; }
+      if (!edgeVoice && !app.s.voiceControl) { voiceSetup(); return; }
     }
     go();
   };
@@ -328,7 +340,7 @@ export function manual(app: App) {
       h("p", {}, "Private option: start the PANKH Edge Engine with voice on this PC (Whisper via OpenVINO, fully offline)."),
       h("p", {}, "Quick option: your browser's speech recognition. Some browsers send the audio to an online service to understand it."),
       h("div.menu", { style: { gridTemplateColumns: "1fr" } },
-        h("button.btn", { onclick: () => { app.s.browserVoice = true; app.saveSettings(); go(); } }, ic("mic"), h("span", {}, "Use my browser's speech recognition", h("small", {}, "Works best in Chrome or Edge, in your chosen language"))),
+        h("button.btn", { onclick: () => { app.setVoiceControl(true); go(); } }, ic("mic"), h("span", {}, "Use my browser's speech recognition", h("small", {}, "Works best in Chrome or Edge"))),
         h("button.btn", { onclick: () => app.engine.toggle(true) }, ic("bolt"), h("span", {}, "Connect the Edge Engine", h("small", {}, "Run: python engine/main.py --voice"))),
         h("button.btn", { onclick: () => app.show("manual") }, ic("sliders"), "Pick another way to play")),
     ));
@@ -354,8 +366,11 @@ export function calib(app: App, ch: "head" | "eyes") {
   const wrap = h("div", { style: { display: "contents" } });
   const text = h("div.prompt-text", { role: "status", "aria-live": "assertive" }, "Starting camera…");
   const prog = h("i");
+  const dots = h("canvas.dots", { width: 480, height: 360, role: "img", "aria-label": "Face dots preview" }) as HTMLCanvasElement;
+  drawFaceDots(dots, undefined, false);
   wrap.append(backBtn(app, "manual"), h("h2.title", {}, ch === "head" ? "Quick head calibration" : "Eyes-only setup"),
-    h("div.panel.prompt-card", { style: { width: "min(560px,100%)" } }, text, h("div.progress", {}, prog)));
+    h("div.panel.prompt-card", { style: { width: "min(560px,100%)" } }, text, h("div.progress", {}, prog),
+      h("div.cam-wrap", { style: { marginTop: "14px" } }, dots)));
   const L = app.s.lang;
   const steps: [string, Line][] = ch === "head"
     ? [["centre", T.calibCentre], ["left", PROMPT_TEXT.turn[0]], ["right", PROMPT_TEXT.turn[1]], ["up", PROMPT_TEXT.nod[0]], ["down", PROMPT_TEXT.nod[1]], ["blink", PROMPT_TEXT.blink[0]]]
@@ -368,6 +383,7 @@ export function calib(app: App, ch: "head" | "eyes") {
     app.say(T.calibIntro);
     app.liveSignalsCb = (f) => {
       const now = performance.now();
+      drawFaceDots(dots, f.landmarks, f.face);
       if (now < t0) { text.textContent = tr(T.getReady, L); return; }
       const idx = Math.floor((now - t0) / STEP_MS);
       if (idx >= steps.length) { app.liveSignalsCb = null; done(); return; }
@@ -401,6 +417,7 @@ export function calib(app: App, ch: "head" | "eyes") {
     app.s.channel = ch;
     app.saveSettings();
     toast("Calibrated to your range of movement", "good");
+    app.configureInputs(app.s.channel);
     app.say(T.calibDone);
     app.mode = "journey"; app.show("levels");
   }
@@ -556,7 +573,7 @@ export function settings(app: App) {
       h("div.panel", {}, h("h3", {}, "AI engine & privacy"),
         toggle("preferEdge", "Prefer the Edge Engine", "Use OpenVINO on this Intel PC when it's running"),
         h("div.set", {}, h("label", {}, "Edge Engine address"), engUrl),
-        toggle("browserVoice", "Browser voice recognition", "Off by default: some browsers send audio online. The Edge Engine's Whisper runs offline."),
+        h("div.set", {}, h("label", {}, "Voice control", h("small", {}, "Say button names, “next”, “select”, “back”, and left / right / boost / pause while flying. Uses the browser's speech recognition (may be online) or the Edge Engine's offline Whisper.")), (() => { const b = h("button.toggle", { role: "switch", "aria-checked": String(app.s.voiceControl), "aria-label": "Voice control" }) as HTMLButtonElement; b.onclick = () => { app.setVoiceControl(!app.s.voiceControl); b.setAttribute("aria-checked", String(app.s.voiceControl)); }; return b; })()),
         h("div.set", {}, h("label", {}, "Your nickname", h("small", {}, app.api.player ? `Share code for caregivers: ${app.api.player.share_code}` : "Offline — no profile yet")), h("span.chip", {}, app.api.player?.handle ?? "–")),
         h("div.set", {}, h("label", {}, "Forget my controls"), h("button.btn.small", { onclick: () => { app.setMapping(null); s.channel = "keys"; save(); toast("Controls reset"); } }, "Reset"))),
     ),
@@ -583,7 +600,7 @@ export function leaderboard(app: App) {
 
 // ------------------------------------------------------------------ caregiver report
 export function report(app: App) {
-  const input = h("input.text", { value: app.api.player?.share_code ?? "", placeholder: "8-character share code", "aria-label": "Share code", maxlength: 8 }) as HTMLInputElement;
+  const input = h("input.text", { value: app.api.player?.share_code ?? "", "aria-label": "Share code", placeholder: "8-character share code", maxlength: 8 }) as HTMLInputElement;
   const out = h("div", { style: { width: "min(980px,100%)" } });
   const load = async () => {
     out.innerHTML = ""; out.append(h("p.note", {}, "Loading…"));
@@ -609,7 +626,14 @@ export function report(app: App) {
         lineChart(c2, [{ label: "rom yaw", color: "#5ce1e6", values: r.trends.rom_yaw }, { label: "rom pitch", color: "#e08a1e", values: r.trends.rom_pitch }]);
         lineChart(c3, [{ label: "reaction", color: "#d6336c", values: r.trends.reaction_ms }]);
       });
-    } catch { out.innerHTML = ""; out.append(h("p.bad", {}, "No report found for that code (or the server is offline).")); }
+    } catch (e) {
+      out.innerHTML = "";
+      const st = (e as { status?: number }).status;
+      const mine = app.api.player && input.value.trim().toUpperCase() === app.api.player.share_code;
+      out.append(h("p.note", { style: { fontSize: "1.05rem" } },
+        st === 404 ? (mine ? "No flights saved for this player yet — finish a sky and the report appears here." : "No player has that share code. Check the 8 letters and numbers.")
+          : "Can't reach the PANKH server right now (offline or waking up). Your flights are saved on this device and will sync later."));
+    }
   };
   if (input.value) load();
   return h("div", { style: { display: "contents" } }, backBtn(app), h("h2.title", {}, "Caregiver progress report"),

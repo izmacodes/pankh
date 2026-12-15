@@ -101,6 +101,36 @@
  },
  {
   "lang": "en",
+  "key": "45f9137d",
+  "text": "Bring your head back to the middle to fly straight."
+ },
+ {
+  "lang": "en",
+  "key": "332fb2bf",
+  "text": "To boost, hold your move a little longer."
+ },
+ {
+  "lang": "en",
+  "key": "a8d5c3ef",
+  "text": "Sorry, I didn't catch that. Say left, right, up, down, boost or pause."
+ },
+ {
+  "lang": "en",
+  "key": "28050a44",
+  "text": "Say the name of a button, or say next, select or back."
+ },
+ {
+  "lang": "en",
+  "key": "dde7349a",
+  "text": "Voice control is on. Say the name of any button."
+ },
+ {
+  "lang": "en",
+  "key": "f69c4dac",
+  "text": "Voice control is off."
+ },
+ {
+  "lang": "en",
   "key": "94b50f7d",
   "text": "Shabash!"
  },

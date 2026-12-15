@@ -35,6 +35,12 @@ export const T = {
   howScan: L("Lanes light up one by one. Choose one with your signal."),
   howVoice: L("Say left, right or boost."),
   testVoice: L("Hello! I will guide your flight."),
+  centreHead: L("Bring your head back to the middle to fly straight."),
+  holdBoost: L("To boost, hold your move a little longer."),
+  notUnderstood: L("Sorry, I didn't catch that. Say left, right, up, down, boost or pause."),
+  navHelp: L("Say the name of a button, or say next, select or back."),
+  voiceOn: L("Voice control is on. Say the name of any button."),
+  voiceOff: L("Voice control is off."),
 };
 
 export const CHEERS: Line[] = [
@@ -258,6 +264,7 @@ export const UI = {
   birdNote: L("Choose your colours — your bird is flying behind this panel."),
   name: L("Name"),
   noAI: L("No camera AI in use"),
+  notSeen: L("Didn't see that one — try a slightly bigger move, or just relax"),
 };
 
 /** Labels used on the "Your Controls" card. */

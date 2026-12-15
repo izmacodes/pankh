@@ -40,8 +40,11 @@ export class EnginePanel {
       h("p.note", {}, "Perception runs on this device. ", h("b", {}, "0 camera frames"), " and ", h("b", {}, "0 audio"), " leave it — only numeric scores are stored."),
       h("div.row", { style: { justifyContent: "flex-start", margin: "8px 0" } },
         h("span.chip" + (edge ? ".live" : ".warn"), {}, edge ? "Edge Engine connected" : "Edge Engine offline"),
-        h("span.chip" + (st ? ".live" : ".warn"), {}, usingEdge ? "Source: OpenVINO" : st ? "Source: Browser AI" : "No camera source"),
+        h("span.chip" + (st ? ".live" : ".warn"), {}, usingEdge ? "Source: OpenVINO" : st ? "Source: Browser AI" : "Camera AI not started"),
       ),
+      !st ? h("div.row", { style: { justifyContent: "flex-start", marginBottom: "6px" } },
+        h("button.btn.small", { onclick: () => a.ensureSource().then(() => this.render()).catch(() => toast("Camera unavailable — allow camera access", "warn")) }, "Start camera AI"),
+        h("span.note", {}, "Starts automatically when you play with face controls.")) : "",
       e("metrics", h("div.eng-grid")),
       h("div.note", {}, "Inference latency (ms), last ~4 s"),
       e("chart", h("canvas.eng-chart", { role: "img", "aria-label": "latency chart" })),
@@ -52,12 +55,12 @@ export class EnginePanel {
         h("button" + ((st?.adaptive ?? true) ? ".on" : ""), { onclick: () => { a.source?.setAdaptive(true); a.edge.setAdaptive(true); setTimeout(() => this.render(), 50); } }, "Motion-aware 10/20/30 Hz"),
         h("button" + (st && !st.adaptive ? ".on" : ""), { onclick: () => { a.source?.setAdaptive(false); a.edge.setAdaptive(false); setTimeout(() => this.render(), 50); } }, "Fixed 30 Hz"),
       ),
-      h("p.note", {}, "Fewer inferences when you're still → less NPU/CPU load on long sessions, with an instant jump to 30 Hz on any action onset and a p95-latency guard (100 ms budget)."),
+      h("p.note", {}, "Fewer inferences when you're still → less CPU/GPU/NPU load on long sessions, with an instant jump to 30 Hz on any action onset and a p95-latency guard (100 ms budget)."),
       h("h3", {}, "OpenVINO device"),
       edge
         ? h("div.row", { style: { justifyContent: "flex-start" } }, ...[...new Set([...devs, "AUTO"])].map((d) =>
             h("button.btn.small" + (a.edge.stats().device === d ? ".on" : ""), { onclick: async () => { try { await a.edge.setDevice(d); toast(`Switched inference to ${d}`, "good"); } catch (err) { toast(String((err as Error).message), "warn"); } this.render(); } }, d)))
-        : h("p.note", {}, "Start the Edge Engine on this Intel AI PC (", h("span.kbd", {}, "engine\\start_pankh.bat"), ") to run perception with OpenVINO on the Core Ultra NPU, then press Connect."),
+        : h("p.note", {}, "Optional: start the Edge Engine on this Intel PC (", h("span.kbd", {}, "engine\\start_pankh.bat"), ") to run face perception with OpenVINO on the Intel CPU, integrated GPU or NPU, then press Connect. Without it, the game uses the in-browser AI."),
       h("div.row", { style: { justifyContent: "flex-start", marginTop: "8px" } },
         !edge ? h("button.btn.small", { onclick: async () => { try { await a.edge.start(); a.edgeUp = true; toast("Edge Engine connected", "good"); } catch { toast("Edge Engine not reachable at " + a.s.engineUrl, "warn"); } this.render(); } }, "Connect") : null,
         edge && !usingEdge ? h("button.btn.small", { onclick: () => a.switchSource("edge").then(() => this.render()).catch(() => toast("Could not switch", "warn")) }, "Use Edge for face") : null,

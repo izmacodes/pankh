@@ -95,6 +95,38 @@ test("recorded narration, sticker book, my bird and the 4th sky", async ({ page 
   await shot(page, "14-postcard");
 });
 
+test("a player the server no longer knows is re-registered (fresh share code, report works)", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("pankh.player.v1", JSON.stringify({ id: "00000000-dead-beef-0000-000000000000", token: "00000000-dead-beef-0000-000000000000.x", share_code: "64D6KVSH", handle: "Kite-1234" })));
+  await page.reload();
+  await expect.poll(async () => page.evaluate(() => (window as any).pankh.api.player?.share_code), { timeout: 15_000 }).not.toBe("64D6KVSH");
+  await page.getByRole("button", { name: /Caregiver progress report/ }).click();
+  await page.getByRole("button", { name: /Show report/ }).click();
+  await expect(page.getByText(/No flights saved for this player yet|sessions/).first()).toBeVisible();
+});
+
+test("voice navigation: say button names, go back, and get help for unknown phrases", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "PANKH" })).toBeVisible({ timeout: 20_000 });
+  const speak = (t: string) => page.evaluate((x) => (window as any).pankh.onSpeech(x, true), t);
+  await speak("journey");
+  await expect(page.getByText("Choose a sky")).toBeVisible();
+  await speak("dawn fields");
+  await expect(page.locator("#hud.active")).toBeVisible();
+  await speak("banana sandwich");                                   // unknown while flying → spoken help
+  await expect(page.locator("#captions")).toContainText("Say left, right, up, down, boost or pause");
+  await page.keyboard.press("KeyP");
+  await speak("resume");
+  await expect.poll(async () => page.evaluate(() => (window as any).pankh.game.paused)).toBe(false);
+  await page.evaluate(() => (window as any).pankh.quitToMenu());
+  await speak("settings");
+  await expect(page.getByRole("heading", { name: /Settings/ })).toBeVisible();
+  await speak("go back");
+  await expect(page.getByRole("heading", { name: "PANKH" })).toBeVisible();
+  await speak("what a lovely day");
+  await expect(page.locator("#captions")).toContainText("Say the name of a button");
+});
+
 test("settings, one-switch channel and accessibility toggles", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "PANKH" })).toBeVisible({ timeout: 20_000 });

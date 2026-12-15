@@ -160,3 +160,26 @@ describe("Voice commands", () => {
     expect(matchCommand("banana")).toBeNull();
   });
 });
+
+import { interpret } from "../src/ui/voiceNav";
+describe("Voice navigation", () => {
+  const labels = ["discover my controls", "choose how to play", "journey", "settings and accessibility", "back", "dawn fields"];
+  it("clicks a button by name, even said loosely", () => {
+    expect(interpret("journey", labels)).toEqual({ kind: "click", label: "journey" });
+    expect(interpret("open settings and accessibility", labels).kind).toBe("click");
+    expect(interpret("dawn field", labels)).toEqual({ kind: "click", label: "dawn fields" });
+  });
+  it("understands next / select / back", () => {
+    expect(interpret("next", ["play"])).toEqual({ kind: "move", dir: 1 });
+    expect(interpret("select", ["zzz"])).toEqual({ kind: "select" });
+    expect(interpret("go back", ["zzz"])).toEqual({ kind: "back" });
+  });
+  it("returns none for unrelated speech (so the game can explain what to say)", () => {
+    expect(interpret("what a lovely day", labels).kind).toBe("none");
+  });
+});
+describe("Voice navigation (short names)", () => {
+  it("the first word of a long button name is enough", () => {
+    expect(interpret("settings", ["settings and accessibility", "sticker book"])).toEqual({ kind: "click", label: "settings and accessibility" });
+  });
+});

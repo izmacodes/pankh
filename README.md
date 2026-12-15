@@ -9,7 +9,7 @@ Face perception runs **on the device**. In the browser it uses MediaPipe; on an 
 
 | | |
 |---|---|
-| Play online | https://pankh.onrender.com |
+| Play online | https://pankh-m6b3.onrender.com/ |
 | Windows app | `PANKH.exe` (portable, no install) — build it with `desktop/` (see below) |
 | Source | https://github.com/izmacodes/pankh |
 

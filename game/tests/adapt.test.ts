@@ -152,13 +152,11 @@ describe("FatigueMonitor", () => {
 
 describe("Voice commands", () => {
   it("levenshtein", () => { expect(levenshtein("kitten", "sitting")).toBe(3); });
-  it("matches English and Hindi", () => {
+  it("matches English commands", () => {
     expect(matchCommand("go left please")?.cmd).toBe("left");
-    expect(matchCommand("daayen")?.cmd).toBe("right");
-    expect(matchCommand("udo!")?.cmd).toBe("boost");
-    expect(matchCommand("ऊपर")?.cmd).toBe("up");
-    expect(matchCommand("ಎಡಕ್ಕೆ")?.cmd).toBe("left");
-    expect(matchCommand("haaru")?.cmd).toBe("boost");
+    expect(matchCommand("turn right")?.cmd).toBe("right");
+    expect(matchCommand("boost!")?.cmd).toBe("boost");
+    expect(matchCommand("up")?.cmd).toBe("up");
     expect(matchCommand("banana")).toBeNull();
   });
 });

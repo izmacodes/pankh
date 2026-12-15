@@ -18,7 +18,7 @@ export const STICKERS: Sticker[] = [
   { id: "storm", name: "Storm rider", desc: "Finished Monsoon Storm", icon: "bolt", color: "#5ce1e6" },
   { id: "explorer", name: "Sky explorer", desc: "Finished all four skies", icon: "map", color: "#8c5cf6" },
   { id: "team", name: "Kite & Charkhi", desc: "Finished a co-op flight", icon: "people", color: "#e08a1e" },
-  { id: "calm", name: "Calm skies", desc: "Flew 5 minutes in Free Flight", icon: "relax", color: "#9fe5b9" },
+  { id: "calm", name: "Peaceful skies", desc: "Flew 5 minutes in Free Flight", icon: "relax", color: "#9fe5b9" },
 ];
 
 export interface Progress {

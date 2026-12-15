@@ -1,6 +1,6 @@
 """
 Offline voice commands: microphone → energy VAD → 0.4–2 s utterance → Whisper (OpenVINO GenAI)
-→ text → constrained English/Hindi lexicon with Levenshtein matching. Audio never leaves the device
+→ text → constrained English lexicon with Levenshtein matching. Audio never leaves the device
 and is never stored.
 """
 from __future__ import annotations
@@ -13,13 +13,13 @@ from typing import Callable, Optional, Tuple
 import numpy as np
 
 LEXICON = {
-    "left": ["left", "lift", "laft", "baayen", "bayen", "baaye", "बाएं", "बाएँ", "बायें", "eda", "yeda", "ಎಡ", "ಎಡಕ್ಕೆ"],
-    "right": ["right", "write", "rite", "daayen", "dayen", "daaye", "दाएं", "दाएँ", "दायें", "bala", "balakke", "ಬಲ", "ಬಲಕ್ಕೆ"],
-    "up": ["up", "upper", "upar", "oopar", "ऊपर", "उपर", "mele", "melakke", "ಮೇಲೆ", "ಮೇಲಕ್ಕೆ"],
-    "down": ["down", "dawn", "neeche", "niche", "नीचे", "kelage", "ಕೆಳಗೆ"],
-    "boost": ["boost", "fast", "faster", "udo", "udd", "uddo", "fly", "उड़ो", "उड़", "haaru", "haru", "ಹಾರು"],
-    "pause": ["pause", "stop", "ruko", "wait", "रुको", "nillu", "ನಿಲ್ಲು", "nillisu", "ನಿಲ್ಲಿಸು"],
-    "go": ["go", "start", "chalo", "resume", "play", "चलो", "hogu", "shuru", "ಹೋಗು", "ಶುರು"],
+    "left": ["left", "lift", "laft", "lef"],
+    "right": ["right", "write", "rite", "ride"],
+    "up": ["up", "upper", "upward"],
+    "down": ["down", "dawn", "downward"],
+    "boost": ["boost", "fast", "faster", "fly", "zoom"],
+    "pause": ["pause", "stop", "wait"],
+    "go": ["go", "start", "resume", "play"],
 }
 PRIORITY = {"left": 0, "right": 0, "up": 0, "down": 0, "boost": 1, "pause": 2, "go": 3}
 
@@ -37,7 +37,7 @@ def levenshtein(a: str, b: str) -> int:
 
 
 def match_command(text: str, min_conf: float = 0.6) -> Optional[Tuple[str, float]]:
-    words = "".join(c if c.isalnum() or c.isspace() or ord(c) > 0x900 else " " for c in text.lower()).split()
+    words = "".join(c if c.isalnum() or c.isspace() else " " for c in text.lower()).split()
     best: Optional[Tuple[str, float]] = None
     for w in words:
         for cmd, forms in LEXICON.items():

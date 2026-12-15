@@ -13,7 +13,7 @@ import type { SourceFrame } from "../input/providers/signalSource";
 import type { GameMode } from "../core/game";
 import { PERSONAS, simulatePersona } from "../adapt/personas";
 import { icon, ic } from "./icons";
-import { T, UI, BODIES_TEXT, PROMPT_TEXT, LEVEL_TEXT, LANG_LABEL, STICKER_TEXT, SIGNAL_TEXT, ROLE_TEXT, MODE_TEXT, CHANNEL_TEXT, tr, type Lang, type Line } from "../i18n";
+import { T, UI, BODIES_TEXT, PROMPT_TEXT, LEVEL_TEXT, STICKER_TEXT, SIGNAL_TEXT, ROLE_TEXT, MODE_TEXT, CHANNEL_TEXT, tr, type Line } from "../i18n";
 
 /** Translate a player-facing UI string into the chosen language. */
 const u = (app: App, key: keyof typeof UI, vars: Record<string, string | number> = {}) => tr(UI[key], app.s.lang, vars);
@@ -44,15 +44,10 @@ export function menu(app: App) {
   const got = Object.keys(prog.stickers).length;
   const B = (iconName: string, title: string, sub: string | null, onclick: () => void, cls = "") =>
     h("button.btn" + cls, { onclick }, ic(iconName), h("span", {}, title, sub ? h("small", {}, sub) : null));
-  const langSeg = h("div.seg.lang", { role: "group", "aria-label": "Narration language" });
-  (Object.keys(LANG_LABEL) as Lang[]).forEach((l) => langSeg.append(h("button" + (app.s.lang === l ? ".on" : ""), {
-    lang: l === "en" ? "en" : l, onclick: () => { app.s.lang = l; app.saveSettings(); app.say(T.welcome); app.show("menu"); },
-  }, LANG_LABEL[l])));
   return h("div", { style: { display: "contents" } },
     h("div.logo", { html: LOGO }),
     h("div.logo", {}, h("h1", {}, "PANKH")),
     h("p.tagline", { lang: app.s.lang }, u(app, "tagline")),
-    h("div.row", { style: { marginBottom: "10px" } }, h("span.note", { html: icon("globe", 18) }), langSeg),
     h("div.menu", { role: "menu" },
       h("button.btn.primary", { onclick: () => app.show("discovery") }, ic("spark", 30), h("span", {}, u(app, "discover"), h("small", {}, u(app, "discoverSub")))),
       hasMap ? B("card", u(app, "flyMine"), describeL(app, m!).map((r) => r.how).join(" · "), () => { app.s.channel = "face"; app.saveSettings(); app.show("controls", null); }) : null,
@@ -345,7 +340,7 @@ export function manual(app: App) {
     h("div.menu", {},
       opt("head", "head", u(app, "chHead"), u(app, "chHeadSub")),
       opt("eyes", "eye", u(app, "chEyes"), u(app, "chEyesSub")),
-      opt("voice", "mic", u(app, "chVoice"), "English: left, right, boost · हिन्दी: बाएँ, दाएँ, उड़ो · ಕನ್ನಡ: ಎಡ, ಬಲ, ಹಾರು"),
+      opt("voice", "mic", u(app, "chVoice"), "Say “left”, “right”, “up”, “down”, “boost” or “pause”"),
       opt("switch", "switch", u(app, "chSwitch"), u(app, "chSwitchSub")),
       opt("keys", "gamepad", u(app, "chKeys"), u(app, "chKeysSub")),
       opt("audio", "speaker", u(app, "chAudio"), u(app, "chAudioSub")),
@@ -648,7 +643,7 @@ export function about(app: App) {
   return h("div", { style: { display: "contents" } }, backBtn(app),
     h("div.panel", { style: { maxWidth: "860px", lineHeight: 1.55 } },
       h("h2.title", {}, "About PANKH"),
-      h("p", {}, "PANKH (पंख, “wings”) is a 3D flight game built for Game for Good 2026 · Track 1 · AccessQuest: Gaming Without Barriers. Instead of asking players to fit a controller, a short warm-up (about 45 seconds) discovers which face movements each person controls reliably and builds their personal control scheme — an application of ability-based design (Wobbrock et al., 2011) to real-time games."),
+      h("p", {}, "PANKH (“wings”) is a 3D flight game built for Game for Good 2026 · Track 1 · AccessQuest: Gaming Without Barriers. Instead of asking players to fit a controller, a short warm-up (about 45 seconds) discovers which face movements each person controls reliably and builds their personal control scheme — an application of ability-based design (Wobbrock et al., 2011) to real-time games."),
       h("h3", {}, "Where the AI is — honestly"),
       h("ul", {},
         h("li", {}, h("b", {}, "Neural (pretrained): "), "face landmarks & blendshapes (MediaPipe Face Landmarker in the browser; the same models run through OpenVINO™ in the Edge Engine on the Intel® Core™ Ultra NPU), and Whisper speech commands via OpenVINO GenAI."),
@@ -658,7 +653,7 @@ export function about(app: App) {
       h("h3", {}, "Not a medical device"),
       h("p", {}, "PANKH can make movement practice more engaging and shows play metrics. It does not diagnose or treat anything."),
       h("h3", {}, "Limitations"),
-      h("ul", {}, h("li", {}, "Face tracking works less well in low light — add a lamp in front of you."), h("li", {}, "Very limited facial movement (e.g. late-stage ALS) may need eye-tracking hardware — one-switch mode works with any assistive switch."), h("li", {}, "Hindi voice accuracy must be measured on your hardware before being claimed.")),
+      h("ul", {}, h("li", {}, "Face tracking works less well in low light — add a lamp in front of you."), h("li", {}, "Very limited facial movement (e.g. late-stage ALS) may need eye-tracking hardware — one-switch mode works with any assistive switch.")),
       h("h3", {}, "Credits & licences"),
       h("p.note", {}, "Three.js (MIT) · MediaPipe Tasks Vision & Face Landmarker model (Apache-2.0) · OpenVINO™, OpenVINO GenAI, NNCF (Apache-2.0) · Whisper (MIT) · PANKH source: MIT."),
     ));
@@ -667,32 +662,16 @@ export function about(app: App) {
 // ------------------------------------------------------------------ voice & language panel
 function voicePanel(app: App) {
   const s = app.s;
-  const box = h("div.panel", {}, h("h3", {}, "Voice & language"));
-  const render = () => {
-    box.querySelectorAll(".dyn").forEach((e) => e.remove());
-    const lang = h("select.text", { "aria-label": "Narration language" }, ...(Object.keys(LANG_LABEL) as Lang[]).map((l) => h("option", { value: l, selected: s.lang === l }, LANG_LABEL[l]))) as HTMLSelectElement;
-    lang.onchange = () => { s.lang = lang.value as Lang; s.voiceName = ""; app.saveSettings(); render(); app.say(T.testVoice); };
-    const cands = app.narrator.candidates(s.lang);
-    const voice = h("select.text", { "aria-label": "Voice", style: { maxWidth: "230px" } },
-      h("option", { value: "", selected: !s.voiceName }, cands[0] ? `Automatic (${short(cands[0].name)})` : "Automatic"),
-      ...cands.map((v) => h("option", { value: v.name, selected: s.voiceName === v.name }, `${short(v.name)} · ${v.lang}${v.localService ? "" : " · online"}`))) as HTMLSelectElement;
-    voice.onchange = () => { s.voiceName = voice.value; app.saveSettings(); app.say(T.testVoice); };
-    const rate = h("input", { type: "range", min: 0.7, max: 1.2, step: 0.05, value: String(s.voiceRate), "aria-label": "Speaking speed" }) as HTMLInputElement;
-    rate.onchange = () => { s.voiceRate = Number(rate.value); app.saveSettings(); app.say(T.testVoice); };
-    box.append(
-      h("div.set.dyn", {}, h("label", {}, "Narration language", h("small", {}, "Spoken guidance and its captions")), lang),
-      h("div.set.dyn", {}, h("label", {}, "Voice", h("small", {}, cands.length ? `${cands.length} voice${cands.length === 1 ? "" : "s"} found for this language` : "No voice for this language on this device")), voice),
-      h("div.set.dyn", {}, h("label", {}, "Speaking speed"), rate),
-      h("div.set.dyn", {}, h("label", {}, "Hear a sample"), h("button.btn.small", { onclick: () => app.say(T.testVoice) }, ic("speaker", 20), "Test voice")),
-      cands.length ? "" : h("p.warn-box.dyn", {}, `No ${LANG_LABEL[s.lang]} voice is installed, so captions will still appear in ${LANG_LABEL[s.lang]}. For a natural Indian voice: open PANKH in Microsoft Edge, or add one in Windows Settings → Time & language → Speech → Add voices.`),
-      h("p.note.dyn", {}, "PANKH picks the most natural Indian voice available. In Microsoft Edge the natural voices are online: only the game's own sentences are sent, never your voice or camera."),
-    );
-  };
-  render();
-  speechSynthesis?.addEventListener?.("voiceschanged", () => { if (box.isConnected) render(); });
-  return box;
+  const rate = h("input", { type: "range", min: 0.8, max: 1.2, step: 0.05, value: String(s.voiceRate), "aria-label": "Speaking speed" }) as HTMLInputElement;
+  rate.onchange = () => { s.voiceRate = Number(rate.value); app.saveSettings(); app.say(T.testVoice); };
+  return h("div.panel", {}, h("h3", {}, "Voice"),
+    h("div.set", {}, h("label", {}, "Narrator", h("small", {}, app.narrator.hasPack()
+      ? "Recorded Indian English voice — every line is pre-recorded and quality-checked, so it sounds the same on every PC, offline"
+      : "Recorded voice pack not found — using this device's English voice")), h("span.chip", {}, app.narrator.hasPack() ? "Recorded" : "Device voice")),
+    h("div.set", {}, h("label", {}, "Speaking speed", h("small", {}, "1.0 = as recorded")), rate),
+    h("div.set", {}, h("label", {}, "Hear a sample"), h("button.btn.small", { onclick: () => app.say(T.testVoice) }, ic("speaker", 20), "Test voice")),
+  );
 }
-const short = (n: string) => n.replace(/^Microsoft /, "").replace(/ Online \(Natural\)/, " (Natural)").replace(/ - .*$/, "");
 
 // ------------------------------------------------------------------ sticker book
 export function stickers(app: App) {

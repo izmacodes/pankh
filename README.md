@@ -66,7 +66,7 @@ docs/     overview, requirements, architecture, API spec, testing, demo script
 | 11 | Voice: Whisper on OpenVINO GenAI (offline, EN + HI lexicon). Browser Web Speech is opt-in and labelled because it may be online | ⏳ needs Whisper export + mic test, accuracy unmeasured |
 | 12 | Rest suggestions (control-signal amplitude drop → slow 15% + prompt). **Off by default and experimental; not a medical measure** | 🟡 claim only after a test log |
 | 13 | INT8 quantisation with NNCF (`engine/quantize.py`) and an FP16-vs-INT8 benchmark row | ⏳ run on Intel hardware |
-| 14 | **Recorded narration in English, हिन्दी and ಕನ್ನಡ** — every line pre-voiced by Indian speakers with AI4Bharat Indic Parler-TTS (Apache-2.0), checked by transcribing each clip back with Whisper; played in a queue so no sentence is ever cut off; music ducks under the voice. The whole player-facing UI and all captions follow the chosen language. Voice commands work in all three languages | ✅ |
+| 14 | **Recorded narration** — every spoken line pre-voiced by an Indian English speaker with AI4Bharat Indic Parler-TTS (Apache-2.0), each clip checked by transcribing it back with Whisper (no mumbles, cut-offs, mid-sentence pauses or distortion); clips play in a queue so no sentence is ever cut off; music ducks under the voice. Works offline and sounds the same on every PC | ✅ |
 | 15 | Encouragement for every player: friendly cheers ("Shabash!"), comfort after bumps, a **sticker book** of 14 effort-based stickers, **festival postcards** after each sky, **My bird** colours and name | ✅ |
 | 16 | 3D polish: two-jointed flapping wings, tail fan, ground shadow, lantern gate at the end of every sky, drifting clouds, camera banking, boost field-of-view and speed streaks; **Auto graphics quality** that starts light on Intel UHD/HD graphics and adapts to the frame rate | ✅ |
 
@@ -119,7 +119,7 @@ engine\build_exe.bat                     # optional PyInstaller one-folder Windo
 ### Tests
 
 ```bash
-cd game && npx vitest run                 # 43 unit tests: discovery, DDA, calibration, blink, scheduler, bus, game sim, voice EN/HI/KN
+cd game && npx vitest run                 # 43 unit tests: discovery, DDA, calibration, blink, scheduler, bus, game sim, voice commands, voice pack coverage
 npx playwright install chromium && npx playwright test   # 4 browser smoke tests against the real API
 cd .. && python -m pytest server/tests engine/tests      # 15 API + engine tests
 ```

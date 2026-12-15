@@ -66,21 +66,23 @@ test("Ability Discovery screen + same game, different bodies", async ({ page }) 
   await shot(page, "07-discovery");
 });
 
-test("languages, sticker book, my bird and the 4th sky", async ({ page }) => {
+test("recorded narration, sticker book, my bird and the 4th sky", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "PANKH" })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: /Kannada/ }).click();
-  await expect(page.locator("#captions")).toContainText("ಪಂಖ್‌ಗೆ ಸ್ವಾಗತ");
-  // The whole player-facing UI follows the chosen language.
-  await page.getByRole("button", { name: /ಸ್ಟಿಕರ್ ಪುಸ್ತಕ/ }).click();
+  // The narrator plays a recorded clip (never a browser voice reading symbols).
+  await page.getByRole("button", { name: /Settings/ }).click();
+  await page.getByRole("button", { name: /Test voice/ }).click();
+  await expect(page.locator("#captions")).toContainText("Hello! I will guide your flight.");
+  await expect.poll(async () => page.evaluate(() => (window as any).pankh.narrator.lastSource)).toBe("clip");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: /Sticker book/ }).click();
   await expect(page.locator(".sticker")).toHaveCount(14);
-  await expect(page.locator(".sticker").first()).toContainText("ನನ್ನ ಚಲನೆಗಳು");
-  await page.getByRole("button", { name: "ಹಿಂದೆ", exact: true }).click();
-  await page.getByRole("button", { name: /ನನ್ನ ಹಕ್ಕಿ/ }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: /My bird/ }).click();
   await page.getByRole("button", { name: /Peacock colours/ }).click();
   await expect(page.getByRole("button", { name: /Peacock colours/ })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "ಹಿಂದೆ", exact: true }).click();
-  await page.getByRole("button", { name: /ಪಯಣ/ }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: /Journey/ }).click();
   await expect(page.locator(".level-card")).toHaveCount(4);
   await page.getByRole("button", { name: /Sankranti Skies/ }).click();
   await expect(page.locator("#hud.active")).toBeVisible();
@@ -88,7 +90,7 @@ test("languages, sticker book, my bird and the 4th sky", async ({ page }) => {
   await shot(page, "13-sankranti");
   await page.evaluate(() => { (window as any).pankh.game.bird.z = -795; });
   await expect(page.locator(".postcard")).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator(".postcard")).toContainText("ಮಕರ ಸಂಕ್ರಾಂತಿ");
+  await expect(page.locator(".postcard")).toContainText("Makar Sankranti");
   await page.waitForTimeout(1500);
   await shot(page, "14-postcard");
 });

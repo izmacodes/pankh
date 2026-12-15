@@ -1,10 +1,10 @@
-// Writes every spoken line (en/hi/kn) with its clip key to tools/voicepack/lines.json.
+// Writes every spoken line with its clip key to tools/voicepack/lines.json.
 // Run: node scripts/export-voice-lines.mjs   (Node 22.6+ strips TypeScript types natively)
 import { writeFileSync } from "node:fs";
 const m = await import("../src/i18n.ts");
 const out = [], seen = new Set();
 for (const line of m.allSpokenLines()) {
-  for (const lang of ["en", "hi", "kn"]) {
+  for (const lang of ["en"]) {
     const text = line[lang];
     const key = m.voiceKey(lang, text);
     if (seen.has(lang + key)) continue;

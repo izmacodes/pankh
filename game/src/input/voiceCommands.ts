@@ -1,14 +1,14 @@
-/** Constrained voice-command lexicon (English + Hindi + Kannada) with Levenshtein matching. */
+/** Constrained English voice-command lexicon with Levenshtein matching. */
 export type VoiceCmd = "left" | "right" | "up" | "down" | "boost" | "pause" | "go";
 
 export const LEXICON: Record<VoiceCmd, string[]> = {
-  left:  ["left", "lift", "laft", "baayen", "bayen", "baaye", "baen", "बाएं", "बाएँ", "बायें", "eda", "yeda", "ಎಡ", "ಎಡಕ್ಕೆ"],
-  right: ["right", "write", "rite", "daayen", "dayen", "daaye", "dain", "दाएं", "दाएँ", "दायें", "bala", "balakke", "ಬಲ", "ಬಲಕ್ಕೆ"],
-  up:    ["up", "upper", "upar", "oopar", "ooper", "ऊपर", "उपर", "mele", "melakke", "ಮೇಲೆ", "ಮೇಲಕ್ಕೆ"],
-  down:  ["down", "dawn", "neeche", "niche", "neechay", "नीचे", "kelage", "ಕೆಳಗೆ"],
-  boost: ["boost", "fast", "faster", "udo", "udd", "uddo", "ud", "fly", "उड़ो", "उड़", "उडो", "haaru", "haru", "ಹಾರು"],
-  pause: ["pause", "stop", "ruko", "rukko", "wait", "रुको", "nillu", "ನಿಲ್ಲು", "nillisu", "ನಿಲ್ಲಿಸು"],
-  go:    ["go", "start", "chalo", "resume", "play", "चलो", "hogu", "shuru", "ಹೋಗು", "ಶುರು"],
+  left:  ["left", "lift", "laft", "lef"],
+  right: ["right", "write", "rite", "ride"],
+  up:    ["up", "upper", "upward"],
+  down:  ["down", "dawn", "downward"],
+  boost: ["boost", "fast", "faster", "fly", "zoom"],
+  pause: ["pause", "stop", "wait"],
+  go:    ["go", "start", "resume", "play"],
 };
 
 const PRIORITY: Record<VoiceCmd, number> = { left: 0, right: 0, up: 0, down: 0, boost: 1, pause: 2, go: 3 };

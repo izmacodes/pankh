@@ -30,7 +30,7 @@ export interface Settings {
   preferEdge: boolean;
   browserVoice: boolean;    // Web Speech API — may use an online service, so opt-in
   coopP2: "keys" | "gamepad" | "switch" | "voice";
-  lang: Lang;               // narration + captions: English, Hindi, Kannada
+  lang: Lang;               // narration language (English)
   voiceName: string;        // "" = best Indian voice automatically
   voiceRate: number;
   pace: Pace;               // Ability Discovery pace
@@ -45,7 +45,7 @@ export const DEFAULTS: Settings = {
   photosafe: true, captions: true, narration: true, audioFirst: false, beacons: false,
   volume: 0.8, music: 0.5, blinkMs: 400, scanMs: 1200, scanMenus: false, restSuggestions: false,
   glow: true, engineUrl: "http://127.0.0.1:8765", preferEdge: true, browserVoice: false, coopP2: "keys",
-  lang: "en", voiceName: "", voiceRate: 0.95, pace: "standard", birdPalette: 0, birdName: "Pankh", graphics: "auto",
+  lang: "en", voiceName: "", voiceRate: 1, pace: "standard", birdPalette: 0, birdName: "Pankh", graphics: "auto",
 };
 
 const KEY = "pankh.settings.v1";

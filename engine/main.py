@@ -284,7 +284,7 @@ def main() -> None:
     ap.add_argument("--allow-origin", action="append", default=[], help="extra allowed web origin, e.g. https://pankh.onrender.com")
     ap.add_argument("--voice", action="store_true", help="enable offline Whisper voice commands")
     ap.add_argument("--whisper", default="base", choices=["tiny", "base", "small"])
-    ap.add_argument("--lang", default=None, help="force Whisper language token, e.g. <|en|> or <|hi|>")
+    ap.add_argument("--lang", default="<|en|>", help="Whisper language token")
     ap.add_argument("--blink-ms", type=float, default=400)
     a = ap.parse_args()
     origins = DEFAULT_ORIGINS + [o.strip() for o in os.getenv("PANKH_ORIGINS", "").split(",") if o.strip()] + a.allow_origin

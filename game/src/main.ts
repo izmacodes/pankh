@@ -82,6 +82,8 @@ export class App {
   inputsFor: Channel | null = null;
 
   constructor() {
+    if (this.s.voiceRate === 0.95) this.s.voiceRate = 1;   // old default → natural speed for recorded clips
+    if ((this.s.lang as string) !== "en") { this.s.lang = "en"; saveSettings(this.s); }   // English only
     this.edge = new EdgeEngineSource(this.s.engineUrl);
     this.engine = new EnginePanel(this);
     applyA11yClasses(this.s);

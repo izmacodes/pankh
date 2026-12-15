@@ -149,7 +149,7 @@ export class SpatialBeacons {
 }
 
 /**
- * Spoken narration in English, Hindi or Kannada with the most natural Indian voice the device has.
+ * Ranks the device's speech voices (fallback only): Indian English natural voices first.
  * Ranking prefers Indian-locale "Natural/Neural" voices (e.g. Microsoft Edge: Neerja, Swara, Sapna),
  * then installed Indian voices (Windows: Heera, Ravi, Kalpana, Hemant), then any voice of that language.
  * Every spoken line is also captioned.
@@ -171,8 +171,8 @@ export interface NarrationItem { texts: string[]; resolve: () => void; }
 const BASE = import.meta.env.BASE_URL;
 
 /**
- * Narrator: plays pre-recorded voice clips (AI4Bharat Indic Parler-TTS, Indian English / Hindi /
- * Kannada speakers) from /voice/<lang>/<key>.mp3, one after another — sentences are never cut in half.
+ * Narrator: plays pre-recorded voice clips (AI4Bharat Indic Parler-TTS, Indian English speaker)
+ * from /voice/<lang>/<key>.mp3, one after another — sentences are never cut in half.
  * Fallback for a line without a clip: the browser voice, but ONLY if one exists for that exact
  * language; otherwise the line is captioned and not read in a wrong-language voice.
  */
@@ -192,6 +192,8 @@ export class Narrator {
   private audio?: HTMLAudioElement;
   private stopToken = 0;
   packReady: Promise<void>;
+  /** What played the last line — "clip" (recorded), "tts" (browser voice), "caption" (no matching voice). */
+  lastSource: "clip" | "tts" | "caption" | "" = "";
 
   constructor() {
     if ("speechSynthesis" in window) {
@@ -256,6 +258,7 @@ export class Narrator {
   private speakOne(text: string): Promise<void> {
     const lang = this.lang;
     if (this.hasClip(text, lang)) {
+      this.lastSource = "clip";
       return new Promise((res) => {
         const a = new Audio(`${BASE}voice/${lang}/${voiceKey(lang, text)}.mp3`);
         a.volume = Math.max(0, Math.min(1, this.volume));
@@ -274,9 +277,13 @@ export class Narrator {
   private tts(text: string): Promise<void> {
     if (!("speechSynthesis" in window)) return Promise.resolve();
     const v = this.voice(this.lang);
-    if (!v) return Promise.resolve();
+    // Exact language only: a mismatched voice spells out symbols ("exclamation point") — never allow that.
+    if (!v || !v.lang.toLowerCase().replace("_", "-").startsWith(this.lang + "-")) { this.lastSource = "caption"; return Promise.resolve(); }
+    this.lastSource = "tts";
+    const clean = text.replace(/[—–·→←×…"“”'‘’()[\]{}*#_~|<>\/\\]/g, " ").replace(/!+/g, ".").replace(/\s+/g, " ").trim();
+    if (!clean) return Promise.resolve();
     return new Promise((res) => {
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(clean);
       u.voice = v; u.lang = v.lang; u.rate = this.rate * 0.95; u.pitch = this.pitch; u.volume = this.volume;
       const done = () => { clearTimeout(t); res(); };
       const t = setTimeout(done, Math.min(15000, 1500 + text.length * 90));

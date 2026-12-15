@@ -14,7 +14,6 @@ A 3D flight game that starts with **Ability Discovery**, a ~45 s warm-up (relaxe
 - Motion-aware inference rate with a latency guard on an NPU. This has a measurable hardware effect (fewer inferences per minute, less CPU), which is the strongest "technical effect" angle under India's CRI guidelines (Patents Act s.3(k)). **Needs measured data.**
 - Asymmetric co-op where each player uses a different body channel.
 
-> **Patent caution:** a public GitHub repo and demo count as public disclosure. Consult a registered patent agent before publishing anything you may want to file. This is not legal advice.
 
 ## Beneficiaries
 Players with motor, visual or speech impairments (cerebral palsy, spinal cord injury, muscular dystrophy, stroke survivors), elderly players, special-education schools, caregivers and physiotherapists. Personas: **Arjun, 14** (CP, good head control, wants to play with his brother) · **Meera, 62** (stroke survivor, neck exercises, Free Flight) · **Kabir, 19** (low vision, audio-first).
@@ -23,7 +22,7 @@ Players with motor, visual or speech impairments (cerebral palsy, spinal cord in
 Continuous camera (and microphone) processing of vulnerable users should stay **local, private, offline and low-latency**. Each part of the PC has its own job: the **NPU** runs always-on vision at low power, the **Arc™ iGPU** renders the game and can run Whisper bursts, and the **CPU** runs game logic.
 Intel® XeSS is **not used**: it is a native DirectX/Vulkan upscaler and does not apply to a WebGL game.
 
-## References (check each before citing on slides)
+## References
 1. Wobbrock et al. (2011) Ability-Based Design. ACM TACCESS 3(3).
 2. Betke, Gips, Fleming (2002) The Camera Mouse. IEEE TNSRE 10(1).
 3. Yuan, Folmer, Harris (2011) Game accessibility: a survey. UAIS 10.

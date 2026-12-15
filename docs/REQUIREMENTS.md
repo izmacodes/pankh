@@ -10,7 +10,7 @@
 | F5 | 4 skies, score, stars | win / lose / no-fail, results screen with a festival postcard | Must | `core/levels.ts`, `core/game.ts`, `screens.ts#results` | ✅ |
 | F6 | The game adapts to me | DDA adjusts speed and gaps; visible assist meter; can be locked | Must | `adapt/dda.ts`, HUD assist meter, Settings/Engine lock | ✅ |
 | F7 | Progress saved | Anonymous profile; sessions and metrics in hosted DB; per-channel leaderboard | Must | `server/`, `api/client.ts` (offline queue) | ✅ |
-| F8 | Voice | 8 commands EN + HI; ≥ 85% accuracy in a quiet room | Finals | `engine/speech.py`, `input/voiceCommands.ts` | ⏳ accuracy unmeasured |
+| F8 | Voice | 8 English commands; ≥ 85% accuracy in a quiet room | Finals | `engine/speech.py`, `input/voiceCommands.ts` | ⏳ accuracy unmeasured |
 | F9 | Low-vision play | Spatial beacons + narration; level 1 completed eyes-closed by a tester | Should | `audio/audio.ts` (HRTF), audio-first mode | 🟡 needs tester |
 | F10 | Rest suggestions | When the mapped signal's controllability drops; enabled only after a test log | Could | `adapt/fatigue.ts` (off by default) | 🟡 |
 | F11 | Caregiver view | Sessions, ROM trend, reaction trend | Could | `/api/reports/{code}`, `screens.ts#report` | ✅ |

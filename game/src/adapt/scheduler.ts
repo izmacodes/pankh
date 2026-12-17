@@ -3,11 +3,12 @@
  * Smoothed landmark velocity v (face-size-normalised units / frame) → inference rate:
  *   v < v1 → 10 Hz · v1..v2 → 20 Hz · > v2 → 30 Hz; jump to 30 Hz on any action-signal onset.
  * Guard: if p95 end-to-end latency exceeds the budget, raise the floor rate.
- * Between inferences the game extrapolates steering linearly.
  */
 export class MotionAwareScheduler {
   v = 0;
   floorHz = 10;
+  /** Never slower than this: 10 Hz in menus, 20 Hz while the player is steering, so the first movement is seen quickly. */
+  minHz = 10;
   rateHz = 30;
   boostUntil = 0;
   adaptive = true;
@@ -26,7 +27,7 @@ export class MotionAwareScheduler {
     else if (p95LatencyMs < this.budgetMs * 0.5 && this.floorHz > 10) this.floorHz -= 1;
     let hz = this.v < this.v1 ? 10 : this.v < this.v2 ? 20 : 30;
     if (nowMs < this.boostUntil) hz = 30;
-    this.rateHz = this.adaptive ? Math.max(hz, this.floorHz) : 30;
+    this.rateHz = this.adaptive ? Math.max(hz, this.floorHz, this.minHz) : 30;
   }
 
   /** Should we run inference on a frame that arrived at nowMs? */

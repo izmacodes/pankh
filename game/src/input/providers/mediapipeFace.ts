@@ -122,6 +122,7 @@ export class MediaPipeFaceSource implements SignalSource {
   }
   onFrame(cb: (f: SourceFrame) => void) { this.cb = cb; }
   setAdaptive(on: boolean) { this.sched.adaptive = on; }
+  setMinHz(hz: number) { this.sched.minHz = hz; }
   stats(): EngineStats {
     return {
       source: "browser", label: "Browser AI · MediaPipe", device: `WASM/${this.delegate}`,

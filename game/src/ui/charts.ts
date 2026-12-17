@@ -18,8 +18,9 @@ export function lineChart(c: HTMLCanvasElement, series: Series[], opts: { min?: 
   const pad = { l: 38, r: 10, t: 12, b: 24 };
   const all = series.flatMap((s) => s.values).filter(Number.isFinite);
   if (!all.length) { ctx.fillStyle = css("--muted", "#aaa"); ctx.font = "13px system-ui"; ctx.fillText("No data yet", pad.l, h / 2); return; }
-  const min = opts.min ?? Math.min(...all), max = opts.max ?? Math.max(...all, min + 1e-6);
-  const X = (i: number, n: number) => pad.l + (n <= 1 ? 0 : (i / (n - 1)) * (w - pad.l - pad.r));
+  let min = opts.min ?? Math.min(...all), max = opts.max ?? Math.max(...all);
+  if (max - min < 1e-6) { const room = Math.abs(max) * 0.2 || 1; min -= room; max += room; }      // one flight, or all the same
+  const X = (i: number, n: number) => pad.l + (n <= 1 ? 0.5 : i / (n - 1)) * (w - pad.l - pad.r);
   const Y = (v: number) => h - pad.b - ((v - min) / (max - min || 1)) * (h - pad.t - pad.b);
   ctx.strokeStyle = css("--grid", "rgba(255,255,255,.12)"); ctx.fillStyle = css("--muted", "#aab"); ctx.font = "11px system-ui"; ctx.lineWidth = 1;
   for (let k = 0; k <= 4; k++) {
@@ -35,6 +36,7 @@ export function lineChart(c: HTMLCanvasElement, series: Series[], opts: { min?: 
     ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; ctx.beginPath();
     s.values.forEach((v, i) => { const x = X(i, s.values.length), y = Y(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.stroke();
+    if (s.values.length <= 12) { ctx.fillStyle = s.color; s.values.forEach((v, i) => { ctx.beginPath(); ctx.arc(X(i, s.values.length), Y(v), 4, 0, 7); ctx.fill(); }); ctx.fillStyle = css("--muted", "#aab"); }
   }
   if (opts.xLabel) ctx.fillText(opts.xLabel, w - pad.r - ctx.measureText(opts.xLabel).width, h - 6);
   c.setAttribute("aria-label", series.map((s) => `${s.label}: latest ${s.values.at(-1)?.toFixed(2) ?? "none"}`).join("; "));

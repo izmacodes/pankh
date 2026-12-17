@@ -61,6 +61,13 @@ class SessionOut(BaseModel):
     stars: int
     completed: bool
     avg_latency_ms: Optional[float]
+    client_id: Optional[str] = None
+    duration_ms: Optional[int] = None
+    rest_prompts: Optional[int] = None
+    accuracy: Optional[float] = None
+    rom_yaw: Optional[float] = None
+    rom_pitch: Optional[float] = None
+    reaction_ms: Optional[float] = None
 
 
 class MetricIn(BaseModel):
@@ -73,11 +80,47 @@ class MetricIn(BaseModel):
     fatigue: Optional[float] = Field(default=None, ge=0, le=1000)
 
 
+class SessionSync(BaseModel):
+    """One finished flight, sent whole. Safe to resend: client_id makes it idempotent."""
+    client_id: str = Field(min_length=8, max_length=40, pattern=r"^[\w\-]+$")
+    level: int = Field(ge=1, le=10)
+    mode: Mode
+    channel: Channel
+    engine: str = Field(min_length=1, max_length=12, pattern=r"^[\w.\-]+$")
+    started_at: datetime
+    duration_ms: int = Field(ge=0, le=86_400_000)
+    score: int = Field(ge=0, le=10_000_000)
+    stars: int = Field(ge=0, le=3)
+    completed: bool
+    avg_latency_ms: Optional[float] = Field(default=None, ge=0, le=100_000)
+    rest_prompts: int = Field(default=0, ge=0, le=1000)
+    accuracy: Optional[float] = Field(default=None, ge=0, le=1)
+    metrics: List[MetricIn] = Field(default_factory=list, max_length=400)
+
+
+class HandleIn(BaseModel):
+    handle: str = Field(min_length=1, max_length=24, pattern=r"^[\w\- .]+$")
+
+
 class LeaderRow(BaseModel):
     handle: str
     score: int
     stars: int
     channel: str
+
+
+class BoardRow(BaseModel):
+    rank: int
+    handle: str
+    score: int
+    stars: int
+    me: bool = False
+
+
+class Board(BaseModel):
+    rows: List[BoardRow]
+    you: Optional[BoardRow] = None
+    total: int
 
 
 class Report(BaseModel):

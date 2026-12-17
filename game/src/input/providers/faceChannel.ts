@@ -29,6 +29,7 @@ export class FaceChannel implements Provider {
     this.last = f;
     const now = f.t;
     if (!f.face) {
+      this.runtime?.lost();
       if (this.lostSince === null) this.lostSince = now;
       if (!this.lostNotified && now - this.lostSince > 1000) { this.lostNotified = true; this.onLost(true); }
       return;

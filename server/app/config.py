@@ -22,7 +22,25 @@ def _db_url() -> str:
 
 
 DATABASE_URL = _db_url()
-TOKEN_SECRET = os.getenv("TOKEN_SECRET") or secrets.token_hex(32)  # random per boot if unset (dev only)
+
+
+def _secret() -> str:
+    """TOKEN_SECRET from the environment, else one kept in a git-ignored file so local players survive a restart."""
+    if os.getenv("TOKEN_SECRET"):
+        return os.environ["TOKEN_SECRET"]
+    f = ROOT / "server" / ".token_secret"
+    try:
+        if f.exists():
+            return f.read_text().strip()
+        s = secrets.token_hex(32)
+        f.write_text(s)
+        f.chmod(0o600)
+        return s
+    except OSError:  # read-only disk
+        return secrets.token_hex(32)
+
+
+TOKEN_SECRET = _secret()
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 STATIC_DIR = Path(os.getenv("STATIC_DIR", str(ROOT / "game" / "dist")))
 WRITE_RATE_PER_MIN = int(os.getenv("WRITE_RATE_PER_MIN", "240"))

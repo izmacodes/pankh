@@ -8,7 +8,7 @@ from ..auth import current_player, hash_token, new_share_code, new_token
 from ..db import get_db
 from ..models import Player, Profile, new_id
 from ..ratelimit import limit_writes
-from ..schemas import PlayerCreate, PlayerCreated, ProfileIn, ProfileOut
+from ..schemas import HandleIn, PlayerCreate, PlayerCreated, ProfileIn, ProfileOut
 
 router = APIRouter(tags=["players"])
 
@@ -50,3 +50,10 @@ def put_profile(pid: str, body: ProfileIn, me: Player = Depends(current_player),
     db.add(prof)
     db.commit()
     return ProfileOut(channel=prof.channel, calibration=prof.calibration, a11y=prof.a11y, updated_at=prof.updated_at)
+
+
+@router.put("/players/{pid}/handle", status_code=204, dependencies=[Depends(limit_writes)])
+def rename(pid: str, body: HandleIn, me: Player = Depends(current_player), db: Session = Depends(get_db)):
+    _own(pid, me)
+    me.handle = body.handle.strip()
+    db.commit()

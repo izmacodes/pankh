@@ -1,37 +1,64 @@
 lang,key,text,heard,cer,seconds,gap,tries,ok
 en,002fa3b1,Wind gusts push you sideways — lean against them,"Wind gusts push you sideways, lean against them.",0.000,3.61,0.20,1,yes
+en,00a34680,Smile to one side to steer.,Smile to one side to steal.,0.095,2.21,0.06,1,yes
+en,0246a7bc,Tilt your head to steer.,tilt your head to steer,0.000,1.95,0.10,1,yes
+en,02501033,Kite-string slalom! Weave left and right through the gaps.,Kite strings lalum. We left and right through the gaps.,0.085,4.11,0.30,1,yes
 en,02d3bd58,Welcome to Pankh. Let's fly!,Welcome to punk. Let's fly.,0.095,2.44,0.38,1,yes
+en,03887b70,You lit enough lamps! That's a star.,You lit enough lamps. That's a star.,0.000,2.86,0.48,1,yes
+en,03a73d16,"Hold your second move to climb, and relax to glide down.",Hold your second move to climb and relax to glide down.,0.000,3.92,0.30,1,yes
+en,04d2250e,Move your mouth sideways to steer.,Move your mouth sideways to steer.,0.000,2.60,0.06,1,yes
 en,07104649,Once more — eyebrows up,"Once more, Eye Brows Up!",0.000,2.19,0.12,4,yes
 en,0b287c03,Now look down,Now look down.,0.000,1.43,0.08,1,yes
 en,0b796e8d,Wonderful! Your controls are ready.,Wonderful! Your controls are ready.,0.000,2.58,0.20,1,yes
 en,0bb6c9ec,"Say left, right or boost.","Say left, right or boost.",0.000,2.29,0.10,1,yes
+en,0c3d983f,Friendly kites are here! Let them show you the way.,"Friendly, kites are here. Let them show you the way.",0.000,3.61,0.42,1,yes
 en,0d50217e,Peaceful skies,Peaceful Skies!,0.000,1.63,0.04,1,yes
 en,10516497,A bird is free! It joins your flock.,A bird is free. It joins your flock.,0.000,2.76,0.22,1,yes
+en,10bb4674,A magnet! The lamps come to you.,"A magnet, the lamps come to you.",0.000,2.45,0.44,1,yes
 en,143151af,Let's fly!,Let's fly!,0.000,1.34,0.32,1,yes
+en,16d4f8ba,Then I'll turn your best moves into your own flying controls. Let's begin!,Then I'll turn your best moves into your own flying controls. Let's begin.,0.000,5.21,0.34,1,yes
+en,1f6dae67,Look left and right to steer.,Look left and right to steer.,0.000,2.19,0.08,1,yes
 en,21c0f7bb,"No worries, try the next one.",No worries. Try the next one.,0.000,2.44,0.22,1,yes
 en,240a0352,"I can't see your face, so I paused. Come back into view to continue.",I can't see your face so I paused. Come back into view to continue.,0.000,4.89,0.36,1,yes
+en,2633fb0e,"Open your mouth to climb, and close it to glide down.",Open your mouth to climb and close it to glide down.,0.000,3.68,0.18,1,yes
 en,27e80837,Steer toward the glowing diyas to collect them,steer toward the glowing diars to collect them.,0.051,3.15,0.14,1,yes
 en,28050a44,"Say the name of a button, or say next, select or back.","Say the name of a button or say next, select or back.",0.000,4.32,0.28,1,yes
 en,293bdeba,Fly through the wind rings — boost inside them for bonus points,Fly through the windrings. Boost inside them for bonus points.,0.000,4.30,0.22,1,yes
+en,3098622a,Try your controls. Each one lights up when you use it.,Try your controls. Each one lights up when you use it.,0.000,3.46,0.32,1,yes
+en,30b6c654,Turn your head to steer.,Turn your head to steel.,0.053,2.02,0.14,1,yes
+en,31a376ae,Did you mean one of these? Say its number.,Did you mean one of these? Say its number.,0.000,3.05,0.20,1,yes
 en,325e30b5,"Keep going, you're doing great!","Keep going, you're doing great.",0.000,2.35,0.28,1,yes
 en,332fb2bf,"To boost, hold your move a little longer.","To boost, hold your move a little longer.",0.000,3.16,0.20,1,yes
 en,33963e7c,Learn to fly — you can't fail here,Learn to fly. You can't fail here.,0.000,2.64,0.48,1,yes
 en,352176a3,Wonderful!,Wonderful!,0.000,1.40,0.24,1,yes
 en,38c18286,Give a big smile,Give a big smile.,0.000,1.80,0.12,1,yes
 en,3905dd01,Dawn Fields,Dawn Fields,0.000,1.36,0.16,1,yes
+en,3931487a,Daily challenge finished! Come back tomorrow for a new sky.,Daily Challenge finished. Come back tomorrow for a new sky!,0.000,4.30,0.32,1,yes
 en,39a1a31b,Storm rider,Storm Rider,0.000,1.36,0.04,1,yes
 en,3a2438ed,Festival City,Festival City,0.000,1.42,0.04,1,yes
 en,3a64ec1a,Move your mouth to the left,Move your mouth to the left.,0.000,2.16,0.08,1,yes
 en,3aaed20f,Kite friend,Kite friend.,0.000,1.30,0.00,1,yes
+en,3d2425b3,All your birds are free! That's a star.,All your birds are free. That's a star.,0.000,2.94,0.30,1,yes
 en,3e072383,You've been flying for a while. I've slowed the sky a little — take a rest whenever you like.,You've been flying for a while. I've slowed the sky a little. Take a rest whenever you like.,0.000,5.90,0.48,1,yes
+en,43a918fe,"Collect 40 diyas, free 4 birds, and reach the lantern gate.","Collect Teridias, free Tullo birds and reach the Lantern Gate.",0.217,4.70,0.26,1,yes
 en,44c5e552,Out of feathers. Rest a moment and try again — the sky will be gentler.,"Out of feathers, rest a moment and try again. The sky will be gentler.",0.000,5.35,0.42,1,yes
+en,4545cfe8,The sunrise ribbon! Follow the lamps through every ring.,The sunrise ribbon follows the lamps through every ring.,0.022,3.94,0.34,1,yes
 en,45f9137d,Bring your head back to the middle to fly straight.,Bring your head back to the middle to fly straight.,0.000,3.26,0.14,1,yes
 en,4630dd19,Close your eyes and hold,Close your eyes and hold.,0.000,2.19,0.06,1,yes
+en,47cb742c,"Collect 30 diyas, free 3 birds, and reach the lantern gate.",Collect Turi Dias free terbards and reach the Lantern Gate.,0.196,4.11,0.18,1,yes
+en,48ad8f0c,Eyes only: look left,"Eyes only, look left.",0.000,2.08,0.10,1,yes
 en,4a70bc78,"Rooftops, kite strings and caged birds","rooftops, kite strings and caged birds.",0.000,3.27,0.18,1,yes
+en,4b2a0da9,"Smile to climb, and relax to glide down.",Smile to climb and relax to glide down.,0.000,3.03,0.40,1,yes
+en,5205953e,Follow the soft bell. A low buzz means danger: move away from it.,Follow the soft bell. A low buzz means danger. Move away from it.,0.000,4.98,0.46,2,yes
 en,52345a83,"On Makar Sankranti, families fly kites from their rooftops and share til-gud sweets. Today, you flew with them!","On Makar Sankranti, families fly kites from their rooftops and share till-good sweets. Today you flew with them.",0.034,7.73,0.40,1,yes
+en,52c8ba26,"You can rest, or redo your warm-up, from the pause menu.",You can rest or redo your warm-up from the pause menu.,0.000,3.90,0.22,1,yes
+en,52ce0beb,Today's flyer,Today's flyer.,0.000,1.52,0.12,1,yes
+en,5997ac5b,Hold your eyebrows up to boost.,Hold your eyebrows up to boost.,0.000,2.52,0.12,1,yes
 en,5aa617b5,Oops! That's okay — keep flying.,Oops! That's okay. Keep flying.,0.000,2.51,0.18,1,yes
 en,5f24b89a,Open your mouth,Open your mouth.,0.000,1.44,0.12,1,yes
+en,621589c4,That is your best flight here so far!,That is your best flight here so far.,0.000,2.57,0.10,1,yes
 en,627f9252,Now to the right,Now to the right.,0.000,1.65,0.08,1,yes
+en,63c76ddb,What a lovely flight!,What a lovely flight!,0.000,1.80,0.02,1,yes
 en,63df9a23,Now turn right,Now turn right.,0.000,1.54,0.10,1,yes
 en,6484aeed,Free the caged birds — they join your flock and pull diyas closer,Free the caged birds. They join your flock and pull the dais closer.,0.096,4.41,0.20,1,yes
 en,67ae8ce9,"Let's discover how you like to fly. Sit comfortably. Try each move I ask for. If a move is hard, just relax — that's okay.","Let's discover how you like to fly. Sit comfortably. Try each move I ask for. If a move is hard, just relax. That's okay.",0.000,8.67,0.50,1,yes
@@ -45,43 +72,70 @@ en,722f7d05,Quick setup. Follow my voice.,Quick setup. Follow my voice.,0.000,2.
 en,727f4ca8,Flock leader,Flock Leader,0.000,1.34,0.14,1,yes
 en,736f77a3,Turn your head left,Turn your head left.,0.000,1.74,0.06,1,yes
 en,738db956,The kite festival — fly with friendly kites,The Kite Festival fly with friendly kites.,0.000,3.16,0.10,1,yes
+en,7516fdfe,"Well flown, everyone! Here is how each of you did.","Well flown, everyone. Here is how each of you did.",0.000,4.17,0.50,1,yes
+en,7705aaca,"Hello! I'm your bird. First, I'll learn how you like to move.",Hello! I am your bird. First I will learn how you like to move.,0.068,3.97,0.38,1,yes
 en,7dd0fa22,Close them once more,Close them once more.,0.000,1.96,0.40,1,yes
+en,7f49fe49,I'll look after your height.,I'll look after your height.,0.000,1.93,0.12,1,yes
 en,8225b520,Reach the lantern gate!,Reach the lantern gate.,0.000,1.74,0.12,1,yes
 en,82cfb5ef,Look at the screen and relax your eyes,Look at the screen and relax your eyes.,0.000,2.96,0.10,1,yes
 en,88b7d304,Lantern gate reached! 3 stars.,Lantern Gate reached 3 stars.,0.000,2.86,0.28,1,yes
+en,8b000470,"Next player, it's your turn!","Next player, it's your turn.",0.000,2.05,0.26,1,yes
 en,8bd164fe,First flight,First Flight,0.000,1.47,0.10,1,yes
+en,8d48fe81,Hold your action move to boost.,Hold your action Move to Boost.,0.000,2.52,0.08,1,yes
+en,8e75deb3,"Collect 25 diyas, fly through 3 rings, and reach the lantern gate.","Collect 2 ephymedias, fly through Tej Rings and reach the Lantern Gate.",0.192,4.90,0.20,3,yes
+en,8f09e70f,Voice control is resting. Say voice on to wake it.,Voice control is resting. Say voice on to wake it.,0.000,3.46,0.28,1,yes
 en,90354d29,Hello! I will guide your flight.,"Hello, I will guide your flight.",0.000,2.03,0.04,1,yes
 en,92e8fa0e,Sky explorer,Sky Explorer,0.000,1.53,0.06,1,yes
 en,94b50f7d,Shabash!,Shabash!,0.000,1.28,0.00,1,yes
 en,951da9c3,Lantern gate reached! 1 star.,Lantern Gate reached star.,0.043,2.39,0.20,1,yes
 en,95af3458,Relax your face,Relax your face.,0.000,1.90,0.04,1,yes
 en,9b533fca,Monsoon Storm,Monsoon Storm,0.000,1.85,0.04,1,yes
+en,9baf7850,Raise one eyebrow at a time to steer.,Raise one eyebrow at a time to stir.,0.069,2.93,0.08,1,yes
 en,9ce50bd6,Kite and Charkhi,Kite and Charky,0.143,1.75,0.10,1,yes
 en,9d69201c,Feather-light,Feather light.,0.000,1.35,0.10,1,yes
 en,9f763035,Wind gusts and lightning — the grand finale,Wind Gusts and Lightning the Grand Finale.,0.000,3.20,0.22,1,yes
 en,a14093f8,Festival of lights,Festival of Lights,0.000,1.87,0.10,1,yes
+en,a31a1c66,Hold a big smile to boost.,Hold a big smile to boost.,0.000,2.15,0.06,1,yes
 en,a42d9c63,Beautiful flying!,Beautiful flying!,0.000,1.80,0.44,1,yes
 en,a8d5c3ef,"Sorry, I didn't catch that. Say left, right, up, down, boost or pause.","Sorry, I didn't catch that. Say left, right, up, down, boost or pause.",0.000,4.97,0.38,1,yes
 en,aaaabf96,Storm clouds ahead — steer around them,Storm clouds ahead. Steer around them.,0.000,3.00,0.28,1,yes
 en,ab1f1d5b,Open it again,Open it again.,0.000,1.57,0.02,1,yes
 en,aba910f8,"On Diwali night, every rooftop in the city glows with lamps. The birds you freed are singing over the streets!","On Diwali night, every rooftop in the city glows with lamps. The birds you freed are singing over the streets.",0.000,7.53,0.48,1,yes
+en,b722e1be,Player one steers the kite. Player two lifts it and boosts.,Player 1 steers the kite. Player 2 lifts it and boosts.,0.128,4.55,0.44,2,yes
 en,b8b6e3ea,Smile again,Smile again.,0.000,1.56,0.10,1,yes
+en,bbc00aff,Hold your mouth open to boost.,Hold your mouth open to boost.,0.000,2.28,0.14,1,yes
+en,bc27bb86,"Look up to climb, and down to dive.",Look up to climb and down to dive.,0.000,2.71,0.26,1,yes
 en,bf737e44,Star flyer,Star Flyer?,0.000,1.51,0.02,1,yes
 en,c357dfb5,Lanes light up one by one. Choose one with your signal.,Lanets light up one by one. Choose one with your signal.,0.023,3.84,0.32,1,yes
+en,c416dc97,Lightning lanes! Stay out of the glowing columns.,Lightning lanes stay out of the glowing columns.,0.000,3.42,0.18,2,yes
+en,c5164699,Eyes only: look right,Eyes only. Look right.,0.000,2.26,0.30,1,yes
 en,c743b8fb,Bird friend,Bird friend,0.000,1.31,0.02,1,yes
 en,cb73f686,The monsoon brings rain to every field and river. You flew bravely through the storm — the farmers are smiling!,The monsoon brings rain to every field and river. You flew bravely through the storm. The farmers are smiling.,0.000,7.30,0.28,1,yes
 en,cc98cde4,Watch for kite strings — fly through the gap,Watch for kite strings fly through the gap.,0.000,2.98,0.22,1,yes
 en,cfb82794,Sankranti Skies,Sangranthi Skies,0.143,1.76,0.30,1,yes
 en,cfcee493,Raise your eyebrows,Raise your eyebrows.,0.000,1.74,0.04,1,yes
+en,d0ebbb0f,You flew through the wind rings! That's a star.,You flew through the wind rinks. That's a star.,0.028,3.11,0.22,1,yes
+en,d1449587,Close your eyes for a moment to boost.,Close your eyes for a moment to boost.,0.000,2.79,0.06,1,yes
 en,d4a18641,You earned a new sticker!,You earned a new sticker.,0.000,2.09,0.30,1,yes
 en,d597c3e6,Look up,Look up!,0.000,1.07,0.10,1,yes
 en,d673183d,Lantern gate reached! 2 stars.,Lantern Gate reached two stars.,0.125,2.74,0.26,1,yes
 en,d6da13b7,You're soaring!,You're so ring.,0.083,1.46,0.00,1,yes
+en,dc9de01e,Say the number of the button you want.,Say the number of the button you want.,0.000,2.60,0.08,1,yes
 en,dde7349a,Voice control is on. Say the name of any button.,Voice control is on. Say the name of any button.,0.000,3.74,0.42,3,yes
+en,e34e967d,Double points!,Double points.,0.000,1.52,0.12,2,yes
+en,e67cca7f,"I'll ask for eight small moves. Try each one, then relax. If a move is hard, just wait for the next one.","I'll ask for 8 small moves. Try each one then relax. If a move is hard, just wait for the next one.",0.065,7.51,0.46,1,yes
 en,e6ea6de8,I know my moves,I know my moves.,0.000,1.95,0.06,1,yes
 en,ea0e6c25,Let's try another way to play.,Let's try another way to play.,0.000,2.30,0.20,1,yes
+en,ecd57c4d,Now try your controls for ten seconds.,Now try your controls for 10 seconds.,0.097,2.90,0.08,1,yes
+en,edec9369,Three-day streak,Three days streak.,0.071,1.65,0.08,2,yes
+en,f23a6fbb,A shield! The next bump is free.,A shield. The next bump is free.,0.000,2.80,0.30,1,yes
 en,f45aa699,Puff them again,Puff them again.,0.000,1.60,0.10,1,yes
+en,f47bf2bf,The lantern gate is close!,The lantern gate is closed.,0.048,2.30,0.14,1,yes
 en,f5351534,Friendly kites fill the sky — follow their trail of diyas,"Friendly kites fill the sky, follow their trail of day hours.",0.109,4.05,0.46,1,yes
+en,f5d0758b,Look up and down to steer.,Look up and down to steer.,0.000,1.93,0.06,1,yes
 en,f69c4dac,Voice control is off.,Voice control is off.,0.000,2.14,0.06,1,yes
+en,f86578a4,"Didn't catch that. Say a button name, or say show numbers.",Didn't catch that? Say a button name or say show numbers.,0.000,4.37,0.40,1,yes
 en,f9b54814,Look at the middle of the screen,Look at the middle of the screen.,0.000,2.39,0.08,1,yes
+en,fb77251a,"Raise your eyebrows to climb, and relax to glide down.",Raise your eyebrows to climb and relax to glide down.,0.000,3.92,0.36,1,yes
 en,fc3da91f,Puff out your cheeks,Puff out your cheeks.,0.000,1.89,0.10,1,yes
+en,fd9ac93d,"Collect 35 diyas, free 3 birds, and reach the lantern gate.","Collect a paindadyas, free Tayi birds and reach the lantern gate.",0.239,4.21,0.28,2,CHECK:words

@@ -7,12 +7,13 @@ export class GamepadProvider implements Provider {
   private raf = 0;
   private prevA = false;
   private prevStart = false;
-  constructor(public player: 1 | 2 = 1) {}
+  private wasBusy = false;
+  constructor(public player: 1 | 2 = 1, private index = 0) {}
   start() {
     const loop = () => {
       this.raf = requestAnimationFrame(loop);
       const pads = navigator.getGamepads?.() ?? [];
-      const gp = [...pads].find((p) => p && p.connected);
+      const gp = [...pads].filter((p) => p && p.connected)[this.index];
       if (!gp) return;
       const dz = (v: number) => (Math.abs(v) < 0.15 ? 0 : v);
       const b = (i: number) => !!gp.buttons[i]?.pressed;
@@ -21,7 +22,9 @@ export class GamepadProvider implements Provider {
       const a = b(0), st = b(9);
       const action = a && !this.prevA, pause = st && !this.prevStart;
       this.prevA = a; this.prevStart = st;
-      if (x || y || action || pause || a) this.cb({ steer: [x, y], abs: false, action, pause, actionHeld: a, conf: 0.95, src: this.name, player: this.player });
+      const busy = !!(x || y || a);
+      if (busy || this.wasBusy || action || pause) this.cb({ steer: [x, y], abs: false, action, pause, actionHeld: a, conf: 0.95, src: this.name, player: this.player });
+      this.wasBusy = busy;
     };
     loop();
   }

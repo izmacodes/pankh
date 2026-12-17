@@ -32,5 +32,7 @@ export interface SignalSource {
   onFrame(cb: (f: SourceFrame) => void): void;
   stats(): EngineStats;
   setAdaptive(on: boolean): void;
+  /** Slowest allowed inference rate (higher while the player is steering). */
+  setMinHz?(hz: number): void;
   video?: HTMLVideoElement;
 }

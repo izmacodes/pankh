@@ -1,0 +1,32 @@
+PANKH: READ ME FIRST
+====================
+
+1. Double-click setup.bat once. It needs internet and takes a few minutes.
+   It checks for Node.js 20.19 or newer and Python 3.11, and tells you where to get them.
+
+2. Double-click run.bat to play.
+   It opens PANKH.exe. If the app could not be built, it opens the game in your browser.
+
+3. Allow the camera when asked, then press "Discover my controls".
+   No camera? Choose My Controls > Choose how to play: one switch, voice, keyboard, gamepad or audio.
+
+After setup the game works with Wi-Fi off: face controls, voice control, narration and reports.
+Leaderboards sync the next time you are online.
+
+Intel Edge Engine (optional, uses the Intel NPU or graphics for the face AI)
+   Open a Command Prompt in this folder and type:   run.bat engine
+   In the game press E to see the chip in use, its speed, and the benchmark.
+
+If something is wrong
+   Windows warns about PANKH.exe .... It is not code-signed. Choose "More info", then "Run anyway".
+   The camera does not start ........ Close other apps that use it (Teams, Zoom, Camera).
+                                      Windows Settings > Privacy > Camera must be on.
+   Voice control does not start ..... Windows Settings > Privacy > Microphone must be on.
+   "Graphics driver may be too old" . Run Windows Update, or the Intel Driver & Support Assistant.
+   Port 8001 is in use .............. set PANKH_PORT=8002   and then   run.bat web
+
+Settings for PANKH.exe (optional)
+   Put a file named pankh-config.json next to PANKH.exe. Every line is optional:
+   { "api": "https://pankh-m6b3.onrender.com", "port": 5180, "engine": "http://127.0.0.1:8765" }
+
+More help: README.md. Tests and manual checks: docs/TESTING.md.

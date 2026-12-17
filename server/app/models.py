@@ -59,6 +59,11 @@ class GameSession(Base):
     stars: Mapped[int] = mapped_column(SmallInteger, default=0)
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
     avg_latency_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    client_id: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)   # id made on the device: a retried sync never duplicates
+    duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    ranked: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True, default=True)   # False = kept in the report, not on the boards
+    rest_prompts: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    accuracy: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     player: Mapped[Player] = relationship(back_populates="sessions")
     metrics: Mapped[List["SessionMetric"]] = relationship(back_populates="session", cascade="all, delete-orphan", passive_deletes=True)
     __table_args__ = (
@@ -68,6 +73,7 @@ class GameSession(Base):
         CheckConstraint(f"channel IN {CHANNELS}", name="ck_session_channel"),
         Index("ix_sessions_player_started", "player_id", started_at.desc()),
         Index("ix_sessions_board", "level", "channel", score.desc()),
+        Index("ux_sessions_client", "player_id", "client_id", unique=True),
     )
 
 

@@ -76,13 +76,33 @@ export class AudioEngine {
   ring(boosted: boolean) { this.noiseBurst(0.5, 300, 2400, 0.35, 0.8); if (boosted) this.tone(SA * 3, 0.4, "triangle", 0.1); this.cap(boosted ? "ringBoost" : "ring", "good"); }
   free() { for (let i = 0; i < 4; i++) this.tone(1800 + i * 300, 0.12, "sine", 0.12, i * 0.09); this.cap("free", "good"); }
   hit() { this.tone(90, 0.4, "sawtooth", 0.25); this.noiseBurst(0.35, 600, 120, 0.4); this.cap("hit", "bad"); }
-  stringHit() { this.tone(220, 0.25, "square", 0.12); this.tone(160, 0.3, "square", 0.1, 0.08); this.cap("string", "bad"); }
+  stringHit(bolt = false) { this.tone(220, 0.25, "square", 0.12); this.tone(160, 0.3, "square", 0.1, 0.08); this.cap(bolt ? "bolt" : "string", "bad"); }
   boost() { if (!this.ctx) return; const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime; o.type = "sawtooth"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.35); g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); const f = this.ctx.createBiquadFilter(); f.frequency.value = 1500; o.connect(f); f.connect(g); g.connect(this.sfxBus!); o.start(t); o.stop(t + 0.45); this.cap("boost", "info"); }
   thunder() { this.noiseBurst(2.2, 180, 40, 0.7, 0.5); this.cap("thunder", "info"); }
   gust(dir: number) { this.noiseBurst(1.0, 500, 900, 0.2, 0.6); this.cap(dir > 0 ? "gustR" : "gustL", "info"); }
+  close() { this.noiseBurst(0.22, 900, 3200, 0.16, 1.2); this.tone(SA * 5, 0.12, "sine", 0.06, 0.04); this.cap("close", "good"); }
+  power(kind: "shield" | "magnet" | "double") { (kind === "shield" ? [0, 3, 5] : kind === "magnet" ? [5, 4, 5] : [0, 5, 7]).forEach((k, i) => this.tone(SA * SCALE[k] * 2, 0.3, "triangle", 0.12, i * 0.08)); this.cap(kind, "good"); }
+  shielded() { this.tone(SA * 1.5, 0.5, "sine", 0.18); this.tone(SA * 3, 0.4, "sine", 0.08, 0.05); this.cap("shielded", "good"); }
   gate() { [0, 2, 4, 5, 7].forEach((k, i) => this.tone(SA * (SCALE[k] ?? 2), 0.7, "triangle", 0.14, i * 0.12)); this.cap("gate", "good"); }
   warmupDone() { [0, 2, 4, 7].forEach((k, i) => this.tone(SA * (SCALE[k] ?? 2), 0.5, "sine", 0.12, i * 0.1)); this.cap("warmup", "good"); }
   fail() { [5, 3, 1, 0].forEach((k, i) => this.tone(SA * SCALE[k], 0.5, "triangle", 0.12, i * 0.18)); this.cap("fail", "bad"); }
+  heard(ok: boolean) { if (ok) { this.tone(SA * 2, 0.07, "sine", 0.1); this.tone(SA * 3, 0.09, "sine", 0.1, 0.07); } else this.tone(SA * 0.75, 0.16, "sine", 0.1); }
+  goal() { [2, 4, 7].forEach((k, i) => this.tone(SA * SCALE[k], 0.35, "triangle", 0.12, i * 0.1)); this.cap("goal", "good"); }
+  /** Who did it, by ear: P1 is a low note on the left, P2 a high note on the right. */
+  coopCue(by: 1 | 2) {
+    if (!this.ctx || !this.sfxBus) return;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner(), t = this.ctx.currentTime;
+    p.pan.value = by === 1 ? -0.8 : 0.8; o.frequency.value = by === 1 ? SA : SA * 2; o.type = "triangle";
+    g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.connect(g); g.connect(p); p.connect(this.sfxBus); o.start(t); o.stop(t + 0.2);
+  }
+  private nextBeat = 0;
+  /** A soft hand-drum pulse that grows as the lantern gate gets near. Call every frame; 0 = silent. */
+  pulse(intensity: number) {
+    if (!this.ctx || !this.musicBus || intensity <= 0 || this.ctx.currentTime < this.nextBeat) return;
+    this.nextBeat = this.ctx.currentTime + 0.62 - 0.22 * intensity;
+    this.tone(SA / 4, 0.16, "sine", 0.5 * intensity, 0, this.musicBus); this.tone(SA / 2, 0.08, "triangle", 0.18 * intensity, 0.2, this.musicBus);
+  }
   select() { this.tone(SA * 2, 0.08, "sine", 0.1); }
   tick() { this.tone(SA * 3, 0.04, "sine", 0.05); }
   discoveryBeep(move: boolean) { this.tone(move ? SA * 3 : SA * 1.5, 0.12, "sine", 0.12); }
@@ -185,12 +205,19 @@ export class Narrator {
   preferred = "";
   onSpeak: (text: string) => void = () => {};
   onBusy: (busy: boolean) => void = () => {};
+  /** The line being spoken right now (so the microphone can ignore the narrator). */
+  current = "";
+  /** Lines spoken in the last few seconds, newest last. */
+  private said: { text: string; end: number }[] = [];
+  recent(withinMs = 5000, now = performance.now()) { return [...this.said.filter((s) => now - s.end < withinMs).map((s) => s.text), ...(this.current ? [this.current] : [])]; }
+  get busy() { return this.playing; }
   voices: SpeechSynthesisVoice[] = [];
   private pack: Record<string, Set<string>> = {};
   private queue: NarrationItem[] = [];
   private playing = false;
   private audio?: HTMLAudioElement;
   private stopToken = 0;
+  private endLine: () => void = () => {};
   packReady: Promise<void>;
   /** What played the last line — "clip" (recorded), "tts" (browser voice), "caption" (no matching voice). */
   lastSource: "clip" | "tts" | "caption" | "" = "";
@@ -221,9 +248,11 @@ export class Narrator {
     this.queue.splice(0).forEach((q) => q.resolve());
     if (this.audio) { this.audio.pause(); this.audio = undefined; }
     if ("speechSynthesis" in window) speechSynthesis.cancel();
-    this.playing = false;
+    this.playing = false; this.noteEnd();
+    this.endLine(); this.endLine = () => {};
     this.onBusy(false);
   }
+  private noteEnd() { if (this.current) this.said = [...this.said.slice(-5), { text: this.current, end: performance.now() }]; this.current = ""; }
 
   /**
    * Speak one line or a sequence of lines (each a {en, hi, kn} record, or a plain string).
@@ -249,6 +278,7 @@ export class Narrator {
       if (token !== this.stopToken) break;
       await this.speakOne(t);
       if (token !== this.stopToken) break;
+      this.noteEnd();
       await new Promise((r) => setTimeout(r, 120));
     }
     item.resolve();
@@ -257,6 +287,7 @@ export class Narrator {
 
   private speakOne(text: string): Promise<void> {
     const lang = this.lang;
+    this.current = text;
     if (this.hasClip(text, lang)) {
       this.lastSource = "clip";
       return new Promise((res) => {
@@ -265,9 +296,10 @@ export class Narrator {
         a.playbackRate = this.rate;
         this.audio = a;
         const done = () => { clearTimeout(t); res(); };
-        const t = setTimeout(done, 30000);
-        a.onended = done; a.onerror = () => { this.tts(text).then(done); };
-        a.play().catch(() => this.tts(text).then(done));
+        const t = setTimeout(done, 30000); this.endLine = done;
+        const token = this.stopToken, other = () => { if (token === this.stopToken) this.tts(text).then(done); else done(); };
+        a.onended = done; a.onerror = other;
+        a.play().catch(other);
       });
     }
     return this.tts(text);
@@ -286,7 +318,7 @@ export class Narrator {
       const u = new SpeechSynthesisUtterance(clean);
       u.voice = v; u.lang = v.lang; u.rate = this.rate * 0.95; u.pitch = this.pitch; u.volume = this.volume;
       const done = () => { clearTimeout(t); res(); };
-      const t = setTimeout(done, Math.min(15000, 1500 + text.length * 90));
+      const t = setTimeout(done, Math.min(15000, 1500 + text.length * 90)); this.endLine = done;
       u.onend = done; u.onerror = done;
       speechSynthesis.speak(u);
     });

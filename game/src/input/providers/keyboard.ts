@@ -15,9 +15,11 @@ export class KeyboardProvider implements Provider {
     this.keys.add(e.code);
     if (e.code === "Space" && !e.repeat) { this.emit(true, false); e.preventDefault(); }
     if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) this.emit(false, true);
+    if (!e.repeat && e.code !== "Space") this.emit();
     if (e.code.startsWith("Arrow")) e.preventDefault();
   };
-  private onUp = (e: KeyboardEvent) => this.keys.delete(e.code);
+  // Letting go stops at once (the bus would otherwise keep the last value for a moment).
+  private onUp = (e: KeyboardEvent) => { if (this.keys.delete(e.code)) this.emit(); };
 
   /** In co-op the charkhi holder (P2) may use only some keys. */
   constructor(public player: 1 | 2 = 1, private only?: string[], name?: string) { if (name) this.name = name; }

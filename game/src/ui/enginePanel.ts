@@ -60,7 +60,8 @@ export class EnginePanel {
       edge
         ? h("div.row", { style: { justifyContent: "flex-start" } }, ...[...new Set([...devs, "AUTO"])].map((d) =>
             h("button.btn.small" + (a.edge.stats().device === d ? ".on" : ""), { onclick: async () => { try { await a.edge.setDevice(d); toast(`Switched inference to ${d}`, "good"); } catch (err) { toast(String((err as Error).message), "warn"); } this.render(); } }, d)))
-        : h("p.note", {}, "Optional: start the Edge Engine on this Intel PC (", h("span.kbd", {}, "engine\\start_pankh.bat"), ") to run face perception with OpenVINO on the Intel CPU, integrated GPU or NPU, then press Connect. Without it, the game uses the in-browser AI."),
+        : h("p.note", {}, "Optional: start the Edge Engine on this Intel PC (", h("span.kbd", {}, "run.bat engine"), ") to run face perception with OpenVINO on the Intel CPU, integrated GPU or NPU, then press Connect. Without it, the game uses the in-browser AI."),
+      edge && a.edge.notes.length ? h("div", { role: "status" }, ...a.edge.notes.map((n) => h("p.note.bad", {}, n))) : "",
       h("div.row", { style: { justifyContent: "flex-start", marginTop: "8px" } },
         !edge ? h("button.btn.small", { onclick: async () => { try { await a.edge.start(); a.edgeUp = true; toast("Edge Engine connected", "good"); } catch { toast("Edge Engine not reachable at " + a.s.engineUrl, "warn"); } this.render(); } }, "Connect") : null,
         edge && !usingEdge ? h("button.btn.small", { onclick: () => a.switchSource("edge").then(() => this.render()).catch(() => toast("Could not switch", "warn")) }, "Use Edge for face") : null,

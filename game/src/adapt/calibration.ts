@@ -29,6 +29,10 @@ export class RangeCalibrator {
     public adaptive = true,
     public minHalfSpan = 0,   // never shrink the range below this (e.g. 60% of what Discovery measured)
   ) { this.state = { ...initial }; }
+  /** Per-direction floors (a player may turn 20° one way and 8° the other); 0 = use minHalfSpan. */
+  minLo = 0; minHi = 0;
+  /** Off in flight: there the middle comes from RestTracker, so a long turn never becomes "straight ahead". */
+  trackCentre = true;
 
   push(x: number, nowMs = 0) {
     if (this.buf.length < this.window) this.buf.push(x);
@@ -42,15 +46,15 @@ export class RangeCalibrator {
   /** Re-estimate centre & range from the window (O(N log N), every refitMs). */
   fit() {
     const s = [...this.buf].sort((a, b) => a - b);
-    const lo = percentile(s, 0.05), hi = percentile(s, 0.95), med = percentile(s, 0.5);
+    const lo = percentile(s, 0.05), hi = percentile(s, 0.95), med = this.trackCentre ? percentile(s, 0.5) : this.state.centre;
     // Only widen/shrink gently so a calm minute doesn't destroy the learned range.
     const blend = 0.35;
     this.state.centre = this.state.centre * (1 - blend) + med * blend;
     if (hi - med > this.minSpan) this.state.hi = this.state.hi * (1 - blend) + hi * blend;
     if (med - lo > this.minSpan) this.state.lo = this.state.lo * (1 - blend) + lo * blend;
     // Sitting still for a while must not make steering over-sensitive.
-    this.state.hi = Math.max(this.state.hi, this.state.centre + this.minHalfSpan);
-    this.state.lo = Math.min(this.state.lo, this.state.centre - this.minHalfSpan);
+    this.state.hi = Math.max(this.state.hi, this.state.centre + (this.minHi || this.minHalfSpan));
+    this.state.lo = Math.min(this.state.lo, this.state.centre - (this.minLo || this.minHalfSpan));
   }
 
   /** Hard-set from a guided calibration (centre + both extremes). */
@@ -73,4 +77,30 @@ export class RangeCalibrator {
   }
 
   get samples() { return this.buf.length; }
+}
+
+/**
+ * Finds the player's resting position. It moves only while the signal is still AND near the middle
+ * (half a second in a narrow band), slowly, and never far from what the warm-up measured. The first
+ * still moment counts fully, because people rarely sit exactly as they did during the warm-up.
+ */
+export class RestTracker {
+  private win: { t: number; v: number }[] = [];
+  private settled = false; private lastT = 0;
+  constructor(public centre: number, private reach: number, private still: number) { this.home = centre; }
+  private home: number;
+  push(v: number, nowMs: number): number {
+    this.win.push({ t: nowMs, v });
+    while (nowMs - this.win[0].t > 600) this.win.shift();
+    const dt = Math.min(200, nowMs - this.lastT); this.lastT = nowMs;
+    if (this.win.length < 5 || nowMs - this.win[0].t < 450) return this.centre;
+    let lo = Infinity, hi = -Infinity, sum = 0;
+    for (const x of this.win) { lo = Math.min(lo, x.v); hi = Math.max(hi, x.v); sum += x.v; }
+    const m = sum / this.win.length;
+    if (hi - lo > this.still || Math.abs(m - this.centre) > this.reach * (this.settled ? 0.18 : 0.45)) return this.centre;
+    this.centre += (m - this.centre) * (this.settled ? 1 - Math.exp(-dt / 2500) : 1);
+    this.centre = Math.max(this.home - this.reach * 0.5, Math.min(this.home + this.reach * 0.5, this.centre));
+    this.settled = true;
+    return this.centre;
+  }
 }

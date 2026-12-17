@@ -11,7 +11,19 @@ const L = (en: string): Line => ({ en });
 
 export const T = {
   welcome: L("Welcome to Pankh. Let's fly!"),
-  discIntro: L("Let's discover how you like to fly. Sit comfortably. Try each move I ask for. If a move is hard, just relax — that's okay."),
+  guideHello: L("Hello! I'm your bird. First, I'll learn how you like to move."),
+  guideMoves: L("I'll ask for eight small moves. Try each one, then relax. If a move is hard, just wait for the next one."),
+  guideResult: L("Then I'll turn your best moves into your own flying controls. Let's begin!"),
+  guidePractice: L("Now try your controls for ten seconds."),
+  autoHeight: L("I'll look after your height."),
+  shieldGot: L("A shield! The next bump is free."),
+  magnetGot: L("A magnet! The lamps come to you."),
+  doubleGot: L("Double points!"),
+  newBest: L("That is your best flight here so far!"),
+  dailyDone: L("Daily challenge finished! Come back tomorrow for a new sky."),
+  voicePaused: L("Voice control is resting. Say voice on to wake it."),
+  nextPlayer: L("Next player, it's your turn!"),
+  matchDone: L("Well flown, everyone! Here is how each of you did."),
   getReady: L("Get ready"),
   now: L("Now!"),
   relax: L("Relax"),
@@ -38,9 +50,33 @@ export const T = {
   centreHead: L("Bring your head back to the middle to fly straight."),
   holdBoost: L("To boost, hold your move a little longer."),
   notUnderstood: L("Sorry, I didn't catch that. Say left, right, up, down, boost or pause."),
-  navHelp: L("Say the name of a button, or say next, select or back."),
+  navHelp: L("Didn't catch that. Say a button name, or say show numbers."),
+  whichOne: L("Did you mean one of these? Say its number."),
+  numbersOn: L("Say the number of the button you want."),
+  practice: L("Try your controls. Each one lights up when you use it."),
+  nearGate: L("The lantern gate is close!"),
+  goalDiyas: L("You lit enough lamps! That's a star."),
+  goalBirds: L("All your birds are free! That's a star."),
+  goalRings: L("You flew through the wind rings! That's a star."),
+  freeDone: L("What a lovely flight!"),
+  restHint: L("You can rest, or redo your warm-up, from the pause menu."),
+  howAudio: L("Follow the soft bell. A low buzz means danger: move away from it."),
+  howCoop: L("Player one steers the kite. Player two lifts it and boosts."),
   voiceOn: L("Voice control is on. Say the name of any button."),
   voiceOff: L("Voice control is off."),
+};
+
+/** How each movement is explained once the warm-up has found it. */
+export const STEER_SAY: Record<string, Line> = {
+  headYaw: L("Turn your head to steer."), headRoll: L("Tilt your head to steer."), headPitch: L("Look up and down to steer."), gazeH: L("Look left and right to steer."),
+  mouthShift: L("Move your mouth sideways to steer."), brows: L("Raise one eyebrow at a time to steer."), smiles: L("Smile to one side to steer."),
+};
+export const HEIGHT_SAY: Record<string, Line> = {
+  headPitch: L("Look up to climb, and down to dive."), brow: L("Raise your eyebrows to climb, and relax to glide down."), jawOpen: L("Open your mouth to climb, and close it to glide down."),
+  smile: L("Smile to climb, and relax to glide down."), other: L("Hold your second move to climb, and relax to glide down."),
+};
+export const ACTION_SAY: Record<string, Line> = {
+  blink: L("Close your eyes for a moment to boost."), brow: L("Hold your eyebrows up to boost."), jawOpen: L("Hold your mouth open to boost."), smile: L("Hold a big smile to boost."), other: L("Hold your action move to boost."),
 };
 
 export const CHEERS: Line[] = [
@@ -56,14 +92,29 @@ export const COMFORT: Line[] = [
 ];
 export const COMPLETE: Line[] = [1, 2, 3].map((n) => L(`Lantern gate reached! ${n} ${n === 1 ? "star" : "stars"}.`));
 
+/** Spoken at the start of each sky. */
+export const GOAL_TEXT: Record<number, Line> = {
+  1: L("Collect 25 diyas, fly through 3 rings, and reach the lantern gate."),
+  2: L("Collect 30 diyas, free 3 birds, and reach the lantern gate."),
+  3: L("Collect 30 diyas, free 3 birds, and reach the lantern gate."),
+  4: L("Collect 40 diyas, free 4 birds, and reach the lantern gate."),
+};
+/** Spoken when a sky's signature moment begins. */
+export const MOMENT_TEXT: Record<string, Line> = {
+  "Sunrise ribbon": L("The sunrise ribbon! Follow the lamps through every ring."),
+  "Kite-string slalom": L("Kite-string slalom! Weave left and right through the gaps."),
+  "Friendly-kite escort": L("Friendly kites are here! Let them show you the way."),
+  "Lightning lanes": L("Lightning lanes! Stay out of the glowing columns."),
+};
+
 /** Discovery prompts: [first move, second move] per prompt id. */
 export const PROMPT_TEXT: Record<string, [Line, Line]> = {
+  eyes: [L("Eyes only: look left"), L("Eyes only: look right")],
   turn: [L("Turn your head left"), L("Now turn right")],
   nod: [L("Look up"), L("Now look down")],
   brows: [L("Raise your eyebrows"), L("Once more — eyebrows up")],
   mouth: [L("Open your mouth"), L("Open it again")],
   smile: [L("Give a big smile"), L("Smile again")],
-  cheeks: [L("Puff out your cheeks"), L("Puff them again")],
   side: [L("Move your mouth to the left"), L("Now to the right")],
   blink: [L("Close your eyes and hold"), L("Close them once more")],
 };
@@ -114,6 +165,8 @@ export const pick = <X,>(arr: X[]) => arr[Math.floor(Math.random() * arr.length)
 /** Sticker names and descriptions. */
 export const STICKER_TEXT: Record<string, { name: Line; desc: Line }> = {
   discovery: { name: L("I know my moves"), desc: L("Finished Ability Discovery") },
+  daily: { name: L("Today's flyer"), desc: L("Finished a daily challenge") },
+  streak3: { name: L("Three-day streak"), desc: L("Finished the daily challenge three days in a row") },
   first: { name: L("First flight"), desc: L("Finished any sky") },
   lamp50: { name: L("Lamp lighter"), desc: L("Collected 50 diyas") },
   lamp250: { name: L("Festival of lights"), desc: L("Collected 250 diyas") },
@@ -144,6 +197,13 @@ export const SFX: Record<string, Line> = {
   gate: L("fanfare — lantern gate reached!"),
   warmup: L("chime — warm-up complete"),
   fail: L("soft tones — out of feathers"),
+  goal: L("bells — goal reached, one star"),
+  bolt: L("crackle — caught by a lightning lane"),
+  close: L("whoosh — that was close!"),
+  shield: L("chime — shield: the next bump is free"),
+  magnet: L("chime — magnet: diyas come to you"),
+  double: L("chime — double points for ten seconds"),
+  shielded: L("ting — your shield took the bump"),
 };
 
 /** Stable key of a recorded voice clip: FNV-1a hash of "lang|text". */
@@ -158,10 +218,10 @@ export function voiceKey(lang: Lang, text: string): string {
 export function allSpokenLines(): Line[] {
   const spoken = Object.entries(T).filter(([k]) => !["startingIn", "now", "sawIt", "getReady", "relax"].includes(k)).map(([, v]) => v);
   return [
-    ...spoken, ...CHEERS, ...COMFORT, ...COMPLETE,
+    ...spoken, ...Object.values(STEER_SAY), ...Object.values(HEIGHT_SAY), ...Object.values(ACTION_SAY), ...CHEERS, ...COMFORT, ...COMPLETE,
     ...Object.values(PROMPT_TEXT).flat(),
     ...Object.values(LEVEL_TEXT).flatMap((x) => [x.name, x.sub, x.postcard]),
-    ...Object.values(TUTORIAL_TEXT),
+    ...Object.values(TUTORIAL_TEXT), ...Object.values(GOAL_TEXT), ...Object.values(MOMENT_TEXT),
     ...Object.values(STICKER_TEXT).map((x) => x.name),
   ];
 }
@@ -184,7 +244,8 @@ export const UI = {
   stickers: L("Sticker book"),
   stickersOf: L("{n} of {m} stickers"),
   bodies: L("Same game, different bodies"),
-  bodiesSub: L("See Ability Discovery adapt to 3 players"),
+  guideSkip: L("Skip introduction"),
+  bodiesSub: L("The real controls of the players on this device"),
   leaderboards: L("Leaderboards"),
   leaderSub: L("Fair: ranked per control channel"),
   settings: L("Settings & accessibility"),
@@ -196,12 +257,12 @@ export const UI = {
   // how to play
   everyChannel: L("Every action works through every channel. You can change this any time."),
   chHead: L("Head + long blink"),
-  chHeadSub: L("Steer with small head turns; boost with a long blink (12-second setup)"),
+  chHeadSub: L("Steer with small head turns; boost with a long blink (short setup)"),
   chEyes: L("Eyes only"),
-  chEyesSub: L("Lanes light up in turn; a long blink chooses"),
+  chEyesSub: L("Look left and right to steer. If that's hard, lanes light up and a long blink chooses"),
   chVoice: L("Voice"),
   chSwitch: L("One switch"),
-  chSwitchSub: L("Any single key, mouse button or touch · hold to pause"),
+  chSwitchSub: L("Any key, mouse, touch or gamepad button · hold to pause"),
   chKeys: L("Keyboard / gamepad"),
   chKeysSub: L("Arrows or WASD + Space · stick + A"),
   chAudio: L("Audio-first"),
@@ -229,17 +290,18 @@ export const UI = {
   free: L("Free Flight"),
   challenge: L("Challenge"),
   modeJourney: L("Journey: difficulty adapts to keep you at about 70% success."),
-  modeFree: L("Free Flight: relaxed, no fail — great for gentle movement practice."),
+  modeFree: L("Free Flight: no fail and no gate. Fly as long as you like, then pause and choose Finish flight."),
   modeChallenge: L("Challenge: fixed difficulty, ranked against players using the same channel."),
   best: L("Best score"),
   // pause / hud / results
   paused: L("Paused"),
   where: L("Where did you go?"),
-  resumeHow: L("Resume with any channel: press Space, hold your switch, say “go”, or hold your action signal."),
+  resumeHow: L("Choose Resume with your own controls, or say “resume”."),
   faceGone: L("I can't see your face. Come back into view and the game resumes by itself."),
   resume: L("Resume"),
   restart: L("Restart sky"),
   quit: L("Quit to menu"),
+  finish: L("Finish flight"),
   pause: L("Pause"),
   assist: L("ASSIST"),
   noFail: L("practice — no fail"),
@@ -261,7 +323,7 @@ export const UI = {
   // stickers / bird
   collected: L("{n} of {m} collected · {d} diyas lit · {f} birds freed"),
   notYet: L("Not yet"),
-  birdNote: L("Choose your colours — your bird is flying behind this panel."),
+  birdNote: L("Choose your colours — your bird shows them right away."),
   name: L("Name"),
   noAI: L("No camera AI in use"),
   notSeen: L("Didn't see that one — try a slightly bigger move, or just relax"),

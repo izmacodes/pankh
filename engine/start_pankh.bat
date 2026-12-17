@@ -1,5 +1,5 @@
 @echo off
-REM PANKH Edge Engine — double-click to start (Intel Core Ultra: runs on the NPU).
+REM PANKH Edge Engine: double-click to start (Intel Core Ultra: runs on the NPU).
 cd /d "%~dp0"
 if exist "..\.venv\Scripts\activate.bat" call "..\.venv\Scripts\activate.bat"
 if not exist "models\face_landmarks_detector_fp16.xml" python download_models.py

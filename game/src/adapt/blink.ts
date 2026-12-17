@@ -13,6 +13,9 @@ export class HoldDetector {
   private coolUntil = 0;
   private longFired = false;
   private firedThis = false;
+  private lastT = -Infinity;
+  /** True once the signal was seen at rest: a face that starts (or comes back) mid-movement never fires. */
+  private armed = false;
   mu = 0; sd = 0.05;
 
   constructor(
@@ -36,7 +39,12 @@ export class HoldDetector {
     return this.threshold ?? Math.max(this.mu + this.k * this.sd, this.mu + this.floor);
   }
 
+  /** Forget the current hold (the face was out of view, or the controls changed). */
+  reset() { this.activeSince = null; this.longFired = false; this.armed = false; }
+
   update(v: number, nowMs: number): HoldEvent {
+    if (nowMs - this.lastT > 400 && this.lastT !== -Infinity) this.reset();      // frames are missing: not a hold
+    this.lastT = nowMs;
     if (!this.ready) {
       this.base.push(v);
       if (this.base.length === this.baselineN) {
@@ -49,6 +57,8 @@ export class HoldDetector {
     const thr = this.thresholdValue;
     const active = this.activeSince !== null ? v > this.mu + (thr - this.mu) * 0.6 : v > thr;
     let fired = false, longHold = false;
+    if (!active) this.armed = true;
+    if (active && !this.armed) return { fired: false, active: false, longHold: false };
     if (active) {
       if (this.activeSince === null) { this.activeSince = nowMs; this.firedThis = false; }
       const held = nowMs - this.activeSince;

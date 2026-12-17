@@ -13,3 +13,16 @@ docs/strategy-source.html
 *.html.bak
 pankh-strategy/
 .venv-tts/
+server/.token_secret
+game/public/models/vosk-en-in.tar.gz
+venv/
+*.pyc
+Thumbs.db
+desktop.ini
+._*
+__MACOSX/
+*.log
+*.tmp
+.vscode/
+.idea/
+*.swp

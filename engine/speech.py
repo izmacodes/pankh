@@ -1,10 +1,11 @@
 """
-Offline voice commands: microphone → energy VAD → 0.4–2 s utterance → Whisper (OpenVINO GenAI)
-→ text → constrained English lexicon with Levenshtein matching. Audio never leaves the device
+Offline voice commands: microphone → energy VAD → 0.4–3.5 s utterance → Whisper (OpenVINO GenAI)
+→ text for the game (plus the flight command it contains, if any). Audio never leaves the device
 and is never stored.
 """
 from __future__ import annotations
 
+import re
 import threading
 import time
 from pathlib import Path
@@ -17,7 +18,7 @@ LEXICON = {
     "right": ["right", "write", "rite", "ride"],
     "up": ["up", "upper", "upward"],
     "down": ["down", "dawn", "downward"],
-    "boost": ["boost", "fast", "faster", "fly", "zoom"],
+    "boost": ["boost", "booster", "boast", "fast", "faster", "fly", "zoom"],
     "pause": ["pause", "stop", "wait"],
     "go": ["go", "start", "resume", "play"],
 }
@@ -36,16 +37,23 @@ def levenshtein(a: str, b: str) -> int:
     return prev[-1]
 
 
-def match_command(text: str, min_conf: float = 0.6) -> Optional[Tuple[str, float]]:
+def match_command(text: str, min_conf: float = 0.75) -> Optional[Tuple[str, float]]:
     words = "".join(c if c.isalnum() or c.isspace() else " " for c in text.lower()).split()
     best: Optional[Tuple[str, float]] = None
     for w in words:
         for cmd, forms in LEXICON.items():
             for f in forms:
-                conf = 1 - levenshtein(w, f) / max(len(w), len(f))
+                # Same rule as the game: short words must be exact ("what" is not "wait"), and so must first sounds.
+                conf = 1.0 if w == f else 0.0 if min(len(w), len(f)) < 5 or w[0] != f[0] else 1 - levenshtein(w, f) / max(len(w), len(f))
                 if best is None or conf > best[1] or (conf == best[1] and PRIORITY[cmd] < PRIORITY[best[0]]):
                     best = (cmd, conf)
     return best if best and best[1] >= min_conf else None
+
+
+def spoken_text(raw: str) -> str:
+    """Whisper's text without its sound notes ("[BLANK_AUDIO]", "(wind blowing)", "*sighs*")."""
+    t = re.sub(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<\|[^|]*\|>", " ", raw)
+    return re.sub(r"\s+", " ", t).strip() if re.search(r"\w", t) else ""
 
 
 class VoiceCommands(threading.Thread):
@@ -55,6 +63,7 @@ class VoiceCommands(threading.Thread):
         self.pipe = ov_genai.WhisperPipeline(str(model_dir), device)
         self.device, self.on_command, self.language = device, on_command, language
         self.running = True
+        self.muted = False          # the game is speaking: whatever the microphone hears now is the game itself
 
     def run(self) -> None:
         import sounddevice as sd
@@ -64,6 +73,9 @@ class VoiceCommands(threading.Thread):
             while self.running:
                 chunk, _ = stream.read(block)
                 x = chunk[:, 0]
+                if self.muted:
+                    speaking, buf, silence = False, [], 0
+                    continue
                 rms = float(np.sqrt(np.mean(x * x)) + 1e-9)
                 if not speaking:
                     noise = 0.98 * noise + 0.02 * rms
@@ -73,7 +85,7 @@ class VoiceCommands(threading.Thread):
                     buf.append(x.copy())
                     silence = silence + 1 if rms < noise * 2 else 0
                     dur = len(buf) * block / sr
-                    if (silence > 13 and dur > 0.35) or dur > 2.0:   # 400 ms silence or 2 s max
+                    if (silence > 13 and dur > 0.35) or dur > 3.5:   # 400 ms silence, or long enough for any button name
                         speaking = False
                         audio = np.concatenate(buf)
                         t0 = time.perf_counter()
@@ -84,6 +96,8 @@ class VoiceCommands(threading.Thread):
                             print("whisper error:", e)
                             continue
                         ms = (time.perf_counter() - t0) * 1000
-                        m = match_command(text)
-                        if m:
-                            self.on_command(m[0], text, m[1], ms)
+                        # Every phrase goes to the game, not only flight words: menus match it against their buttons.
+                        text = spoken_text(text)
+                        if text and not self.muted:
+                            m = match_command(text)
+                            self.on_command(m[0] if m else "", text, 1.0, ms)

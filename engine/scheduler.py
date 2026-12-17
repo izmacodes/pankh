@@ -28,6 +28,7 @@ class MotionAwareScheduler:
         self.v1, self.v2, self.budget, self.alpha = v1, v2, budget_ms, alpha
         self.v = 0.0
         self.floor = 10
+        self.min_hz = 10            # the game raises this to 20 while the player is steering
         self.rate = 30
         self.boost_until = 0.0
         self.adaptive = True
@@ -48,7 +49,7 @@ class MotionAwareScheduler:
         hz = 10 if self.v < self.v1 else 20 if self.v < self.v2 else 30
         if now < self.boost_until:
             hz = 30
-        self.rate = max(hz, self.floor) if self.adaptive else 30
+        self.rate = max(hz, self.floor, self.min_hz) if self.adaptive else 30
 
     def should_infer(self, now: float) -> bool:
         if now - self.last >= 1.0 / self.rate - 0.002:

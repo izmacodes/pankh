@@ -1,135 +1,122 @@
 /**
- * PANKH API client. Anonymous player (UUID + token, no PII). If the API is down or the device
- * is offline, writes are queued in localStorage and synced later — the game never blocks.
+ * PANKH API client. Anonymous players (id + token, no personal data), one per local profile.
+ * Finished flights live in the on-device history and are sent whole; resending is always safe.
  */
-export interface Player { id: string; token: string; share_code: string; handle: string; }
-export interface SessionStart { level: number; mode: string; channel: string; engine: string; }
-export interface SessionEnd { score: number; stars: number; completed: boolean; avg_latency_ms: number; }
-export interface MetricRow { t_ms: number; rom_yaw?: number | null; rom_pitch?: number | null; reaction_ms?: number | null; blink_rate?: number | null; difficulty?: number | null; fatigue?: number | null; }
-export interface LeaderRow { handle: string; score: number; stars: number; channel?: string; }
+import type { BoardEntry, FlightHistory, FlightRecord } from "../data/history";
+import { activePlayer, keyFor, playerById } from "../data/profiles";
 
-type Queued = { method: string; path: string; body?: unknown; localSession?: string };
+export interface Player { id: string; token: string; share_code: string; handle: string; }
+export interface MetricRow { t_ms: number; rom_yaw?: number | null; rom_pitch?: number | null; reaction_ms?: number | null; blink_rate?: number | null; difficulty?: number | null; fatigue?: number | null; }
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
-const PKEY = "pankh.player.v1", QKEY = "pankh.queue.v1", MAPKEY = "pankh.sessionmap.v1";
+const PKEY = "pankh.player.v1";
+type Err = Error & { status?: number };
 
 export class ApiClient {
-  player: Player | null = null;
   online = false;
-  private queue: Queued[] = [];
-  private sessionMap: Record<string, string> = {};   // local session id → server id
+  /** Called when something was synced (the report refreshes itself). */
+  onSync: () => void = () => {};
+  private syncing?: Promise<void>;
+  private renamed = new Set<string>();
 
-  constructor() {
-    try { this.player = JSON.parse(localStorage.getItem(PKEY) ?? "null"); } catch { /* */ }
-    try { this.queue = JSON.parse(localStorage.getItem(QKEY) ?? "[]"); } catch { /* */ }
-    try { this.sessionMap = JSON.parse(localStorage.getItem(MAPKEY) ?? "{}"); } catch { /* */ }
-    addEventListener("online", () => this.flush());
-    setInterval(() => this.flush(), 30000);
+  constructor(public history: FlightHistory) {
+    addEventListener("online", () => this.sync());
+    setInterval(() => { if (this.pending) this.sync(); }, 30000);
   }
 
-  private persist() {
-    localStorage.setItem(QKEY, JSON.stringify(this.queue.slice(-500)));
-    localStorage.setItem(MAPKEY, JSON.stringify(this.sessionMap));
-  }
+  private load(id: string): Player | null { try { return JSON.parse(localStorage.getItem(keyFor(PKEY, id)) ?? "null"); } catch { return null; } }
+  /** The active player's server identity (null until first online). */
+  get player(): Player | null { return this.load(activePlayer().id); }
 
-  private async req<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+  private async req<T>(method: string, path: string, body?: unknown, who: Player | null = null): Promise<T> {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (auth && this.player) headers.Authorization = `Bearer ${this.player.token}`;
+    if (who) headers.Authorization = `Bearer ${who.token}`;
     const c = new AbortController(); const to = setTimeout(() => c.abort(), 8000);
     try {
       const r = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: c.signal });
-      if (!r.ok) { const err = new Error(`${r.status}`) as Error & { status: number }; err.status = r.status; throw err; }
+      if (!r.ok) { const err = new Error(`${r.status}`) as Err; err.status = r.status; if (r.status < 500) this.online = true; throw err; }
+      const out = r.status === 204 ? (undefined as T) : await r.json();
       this.online = true;
-      return r.status === 204 ? (undefined as T) : await r.json();
-    } finally { clearTimeout(to); }
+      return out;
+    } catch (e) { if (!(e as Err).status || (e as Err).status! >= 500) this.online = false; throw e; } finally { clearTimeout(to); }
   }
 
-  async health(): Promise<boolean> {
-    try { await this.req("GET", "/health", undefined, false); return true; } catch { this.online = false; return false; }
+  private async register(local: string): Promise<Player> {
+    const handle = playerById(local)?.name ?? "Kite";
+    const p = { ...(await this.req<Omit<Player, "handle">>("POST", "/players", { handle })), handle };
+    localStorage.setItem(keyFor(PKEY, local), JSON.stringify(p));
+    return p;
   }
 
-  async ensurePlayer(handle: string): Promise<Player | null> {
-    if (this.player) {
-      // The server may have been reset (e.g. a free host restarting): if it no longer knows this
-      // player, register again instead of silently failing every save.
-      try { await this.req("GET", `/players/${this.player.id}/profile`); return this.player; }
-      catch (e) {
-        const st = (e as { status?: number }).status;
-        if (st !== 401 && st !== 404) return this.player;      // offline: keep it, sync later
-        handle = this.player.handle || handle;
-        this.player = null; this.queue = []; this.sessionMap = {};
-        localStorage.removeItem(PKEY); this.persist();
-      }
-    }
+  /** Makes sure the server knows this player; a server that was reset gets everything again. */
+  async ensurePlayer(local = activePlayer().id): Promise<Player | null> {
+    const have = this.load(local);
     try {
-      const p = await this.req<Omit<Player, "handle">>("POST", "/players", { handle }, false);
-      this.player = { ...p, handle };
-      localStorage.setItem(PKEY, JSON.stringify(this.player));
-      return this.player;
-    } catch { return null; }
+      if (!have) return await this.register(local);
+      await this.req("GET", `/players/${have.id}/profile`, undefined, have);
+      const name = playerById(local)?.name;
+      if (name && name !== have.handle && !this.renamed.has(local + name)) {
+        this.renamed.add(local + name);
+        await this.req("PUT", `/players/${have.id}/handle`, { handle: name }, have).then(() => localStorage.setItem(keyFor(PKEY, local), JSON.stringify({ ...have, handle: name }))).catch(() => {});
+      }
+      return this.load(local);
+    } catch (e) {
+      const st = (e as Err).status;
+      if (have && (st === 401 || st === 404)) {
+        localStorage.removeItem(keyFor(PKEY, local));
+        await this.history.forgetSync(local);
+        try { return await this.register(local); } catch { return null; }
+      }
+      return have;
+    }
   }
 
   async saveProfile(profile: { channel: string; calibration: unknown; a11y: unknown }) {
-    if (!this.player) return;
-    await this.send({ method: "PUT", path: `/players/${this.player.id}/profile`, body: profile });
+    const p = this.player; if (!p) return;
+    try { await this.req("PUT", `/players/${p.id}/profile`, profile, p); } catch { /* saved locally; sent again with the next change */ }
   }
   async loadProfile(): Promise<{ channel: string; calibration: any; a11y: any } | null> {
-    if (!this.player) return null;
-    try { return await this.req("GET", `/players/${this.player.id}/profile`); } catch { return null; }
+    const p = this.player; if (!p) return null;
+    try { return await this.req("GET", `/players/${p.id}/profile`, undefined, p); } catch { return null; }
   }
 
-  /** Returns a local session id immediately; the server id is resolved when online. */
-  startSession(s: SessionStart): string {
-    const local = `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    this.queue.push({ method: "POST", path: "/sessions", body: s, localSession: local });
-    this.persist(); this.flush();
-    return local;
+  /** Sends every flight the server does not have yet, for all players on this device. */
+  sync(): Promise<void> {
+    return (this.syncing ??= this.doSync().finally(() => { this.syncing = undefined; }));
   }
-  metrics(local: string, rows: MetricRow[]) {
-    if (!rows.length) return;
-    for (let i = 0; i < rows.length; i += 200) this.queue.push({ method: "POST", path: `/sessions/{${local}}/metrics`, body: rows.slice(i, i + 200) });
-    this.persist(); this.flush();
-  }
-  endSession(local: string, e: SessionEnd) {
-    this.queue.push({ method: "PATCH", path: `/sessions/{${local}}`, body: e });
-    this.persist(); this.flush();
-  }
-
-  private async send(q: Queued) { this.queue.push(q); this.persist(); await this.flush(); }
-
-  private flushing = false;
-  async flush() {
-    if (this.flushing || !this.player || !navigator.onLine) return;
-    this.flushing = true;
-    try {
-      while (this.queue.length) {
-        const q = this.queue[0];
-        let path = q.path;
-        const m = path.match(/\{(local-[^}]+)\}/);
-        if (m) {
-          const sid = this.sessionMap[m[1]];
-          if (!sid) { this.queue.shift(); continue; } // session never created → drop dependent write
-          path = path.replace(m[0], sid);
-        }
-        try {
-          const res = await this.req<{ id?: string }>(q.method, path, q.body);
-          if (q.localSession && res?.id) this.sessionMap[q.localSession] = res.id;
-          this.queue.shift();
-        } catch (e) {
-          const st = (e as { status?: number }).status;
-          if (st && st >= 400 && st < 500 && st !== 429) { this.queue.shift(); continue; } // bad request: drop
-          break; // offline / server down: retry later
+  private async doSync() {
+    await this.history.ready;
+    let sent = 0;
+    for (const local of new Set(this.history.unsynced().map((f) => f.player))) {
+      if (!(await this.ensurePlayer(local))) break;
+      for (const f of this.history.unsynced(local)) {
+        try { await this.send(f, this.load(local)!); await this.history.put({ ...f, synced: true }); sent++; }
+        catch (e) {
+          if ((e as Err).status === 422) { await this.history.put({ ...f, refused: true }); continue; }
+          if (sent) this.onSync();
+          return;                                                  // offline, busy or an older server: try again later
         }
       }
-    } finally { this.flushing = false; this.persist(); }
+    }
+    if (sent) this.onSync();
   }
+  private send(f: FlightRecord, who: Player) {
+    return this.req("POST", "/sessions/sync", {
+      client_id: f.id, level: f.level, mode: f.mode, channel: f.channel, engine: f.engine, started_at: new Date(f.startedAt).toISOString(), duration_ms: Math.round(f.durationMs),
+      score: f.score, stars: f.stars, completed: f.completed, avg_latency_ms: f.latencyMs, rest_prompts: f.restPrompts, accuracy: f.accuracy ?? null, metrics: f.metrics,
+    }, who);
+  }
+  get pending() { return this.history.unsynced().length; }
 
-  get pending() { return this.queue.length; }
-
-  async leaderboard(level: number, channel?: string): Promise<LeaderRow[]> {
-    const q = new URLSearchParams({ level: String(level) }); if (channel) q.set("channel", channel);
-    try { return await this.req("GET", `/leaderboard?${q}`, undefined, false); } catch { return []; }
+  /** Top 10 + the player's own rank, or null when offline. */
+  async board(level: number, channel: string, period: string): Promise<{ rows: BoardEntry[]; you: BoardEntry | null; total: number } | null> {
+    const q = new URLSearchParams({ level: String(level), channel, period, tz: String(-new Date().getTimezoneOffset()) });
+    try { return await this.req("GET", `/leaderboard/board?${q}`, undefined, this.player); }
+    catch (e) {
+      if ((e as Err).status !== 401) return null;
+      try { return await this.req("GET", `/leaderboard/board?${q}`); } catch { return null; }
+    }
   }
   /** Throws an Error with .status 404 (unknown code) or no status (offline). */
-  async report(code: string): Promise<any> { return this.req("GET", `/reports/${encodeURIComponent(code)}`, undefined, false); }
+  async report(code: string): Promise<any> { return this.req("GET", `/reports/${encodeURIComponent(code)}`); }
 }

@@ -16,6 +16,7 @@ import fnmatch
 import json
 import os
 import platform
+import re
 import sys
 import threading
 from contextlib import asynccontextmanager
@@ -28,7 +29,7 @@ import numpy as np
 import openvino as ov
 import psutil
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -38,8 +39,18 @@ from scheduler import LatencyStats, MotionAwareScheduler  # noqa: E402
 from signals import BlinkDetector, OneEuro, ear, L_EYE, R_EYE, motion  # noqa: E402
 from vision import MODELS, VisionPipeline  # noqa: E402
 
-DEFAULT_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:5180", "http://localhost:5180", "https://pankh-m6b3.onrender.com", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:4173"]
+# The game on this PC may use any port (5180 in PANKH.exe, 8001 with run.bat, or a free one).
+LOCAL_ORIGIN = r"http://(localhost|127\.0\.0\.1)(:\d{1,5})?"
+DEFAULT_ORIGINS = ["https://pankh-m6b3.onrender.com"]
 ACTION_KEYS = ("blinkL", "blinkR", "jawOpen", "browUp", "cheekPuff", "smileL", "smileR")
+
+
+def origin_regex(origins: List[str]) -> str:
+    return "|".join([rf"(?:{LOCAL_ORIGIN})\Z"] + [fnmatch.translate(o) for o in origins])
+
+
+def origin_allowed(origin: str, origins: List[str]) -> bool:
+    return bool(origin) and re.match(origin_regex(origins), origin) is not None
 
 
 class DeviceIn(BaseModel):
@@ -53,11 +64,7 @@ class SchedIn(BaseModel):
 class Engine:
     def __init__(self, a: argparse.Namespace):
         self.args = a
-        dev = a.device
-        avail = ov.Core().available_devices
-        if dev == "best":
-            dev = "NPU" if "NPU" in avail else "GPU" if any(d.startswith("GPU") for d in avail) else "CPU"
-        self.pipe = VisionPipeline(dev, a.precision)
+        self.pipe = VisionPipeline("NPU" if a.device == "best" else a.device, a.precision)   # "best": NPU → GPU → CPU for each model
         self.lock = threading.Lock()
         self.sched = MotionAwareScheduler()
         self.lat, self.e2e = LatencyStats(), LatencyStats()
@@ -70,6 +77,7 @@ class Engine:
         self.fps = 0.0
         self.cpu = 0.0
         self.voice = None
+        self.muted = False
         self.voice_status = "off"
         self.prev_lm = None
         self.prev_act: Dict[str, float] = {}
@@ -116,7 +124,7 @@ class Engine:
         return cap, False
 
     def run(self) -> None:
-        # The camera is opened on the main thread (required by macOS AVFoundation; harmless on Windows).
+        # The camera is opened on the main thread (some camera drivers require it).
         cap, paced = self.cap if getattr(self, "cap", None) else self.open_source()
         proc = psutil.Process()
         proc.cpu_percent(None)
@@ -171,12 +179,21 @@ class Engine:
             self.broadcast(msg)
         cap.release()
 
+    def control(self, m: Dict) -> None:
+        """Live messages from the game: "mute" while the narrator speaks, "min_hz" while the player steers."""
+        if m.get("type") == "mute":
+            self.muted = bool(m.get("on"))
+            if self.voice:
+                self.voice.muted = self.muted
+        elif m.get("type") == "min_hz" and isinstance(m.get("hz"), (int, float)):
+            self.sched.min_hz = int(max(5, min(30, m["hz"])))
+
     def status(self) -> Dict:
         return {"type": "status", "devices": self.pipe.available, "device": self.pipe.active_device, "models": self.pipe.devices,
                 "precision": self.pipe.precision, "fps": round(self.fps, 1), "lat_p50": round(self.lat.p(0.5), 2), "lat_p95": round(self.lat.p(0.95), 2),
                 "e2e_p95": round(self.e2e.p(0.95), 2), "rate_hz": self.sched.rate, "per_min": round(self.sched.per_min, 1),
                 "cpu": round(self.cpu, 1), "adaptive": self.sched.adaptive, "voice": self.voice is not None, "voice_status": self.voice_status,
-                "openvino": ov.get_version(), "cpu_name": platform.processor(), "detector_runs": self.pipe.det_runs}
+                "notes": self.pipe.notes, "openvino": ov.get_version(), "cpu_name": platform.processor(), "detector_runs": self.pipe.det_runs}
 
     def start_voice(self) -> None:
         model = MODELS / f"whisper-{self.args.whisper}-ov"
@@ -188,6 +205,7 @@ class Engine:
             from speech import VoiceCommands
             vdev = "GPU" if any(d.startswith("GPU") for d in self.pipe.available) else "CPU"
             self.voice = VoiceCommands(model, vdev, lambda cmd, text, conf, ms: self.broadcast({"type": "voice", "cmd": cmd, "text": text, "conf": round(conf, 2), "ms": round(ms)}), self.args.lang)
+            self.voice.muted = self.muted
             self.voice.start()
             self.voice_status = f"Whisper-{self.args.whisper} on {vdev}"
         except Exception as e:
@@ -206,8 +224,8 @@ def build_app(engine: Engine, origins: List[str]) -> FastAPI:
         engine.running = False
 
     app = FastAPI(title="PANKH Edge Engine", version="1.0.0", lifespan=lifespan)
-    allowed = lambda o: bool(o) and any(fnmatch.fnmatch(o, p) for p in origins)  # noqa: E731
-    app.add_middleware(CORSMiddleware, allow_origin_regex="|".join(fnmatch.translate(o) for o in origins), allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+    allowed = lambda o: origin_allowed(o, origins)  # noqa: E731
+    app.add_middleware(CORSMiddleware, allow_origin_regex=origin_regex(origins), allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
     @app.middleware("http")
     async def private_network(request: Request, call_next):
@@ -227,13 +245,30 @@ def build_app(engine: Engine, origins: List[str]) -> FastAPI:
         q: asyncio.Queue = asyncio.Queue(maxsize=4)
         engine.clients.add(q)
         await ws.send_text(json.dumps(engine.status()))
-        try:
+
+        async def listen() -> None:
+            while True:
+                try:
+                    m = json.loads(await ws.receive_text())
+                except ValueError:
+                    continue
+                if isinstance(m, dict):
+                    engine.control(m)
+
+        async def stream() -> None:
             while True:
                 await ws.send_text(await q.get())
-        except (WebSocketDisconnect, RuntimeError):
-            pass
+        tasks = [asyncio.create_task(listen()), asyncio.create_task(stream())]
+        try:
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         finally:
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
             engine.clients.discard(q)
+            if not engine.clients:                       # nobody left to switch the microphone back on
+                engine.control({"type": "mute", "on": False})
+                engine.control({"type": "min_hz", "hz": 10})
 
     @app.get("/status")
     def status() -> Dict:
@@ -291,7 +326,9 @@ def main() -> None:
     engine = Engine(a)
     engine.cap = engine.open_source()
     print(f"PANKH Edge Engine · OpenVINO {ov.get_version()} · devices {engine.pipe.available} · using {engine.pipe.devices}")
-    print(f"allowed origins: {origins}")
+    for note in engine.pipe.notes:
+        print("note:", note)
+    print(f"allowed origins: this PC (any port), {', '.join(origins)}")
     uvicorn.run(build_app(engine, origins), host="127.0.0.1", port=a.port, log_level="warning")
 
 

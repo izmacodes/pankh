@@ -6,8 +6,68 @@
  },
  {
   "lang": "en",
-  "key": "67ae8ce9",
-  "text": "Let's discover how you like to fly. Sit comfortably. Try each move I ask for. If a move is hard, just relax — that's okay."
+  "key": "7705aaca",
+  "text": "Hello! I'm your bird. First, I'll learn how you like to move."
+ },
+ {
+  "lang": "en",
+  "key": "e67cca7f",
+  "text": "I'll ask for eight small moves. Try each one, then relax. If a move is hard, just wait for the next one."
+ },
+ {
+  "lang": "en",
+  "key": "16d4f8ba",
+  "text": "Then I'll turn your best moves into your own flying controls. Let's begin!"
+ },
+ {
+  "lang": "en",
+  "key": "ecd57c4d",
+  "text": "Now try your controls for ten seconds."
+ },
+ {
+  "lang": "en",
+  "key": "7f49fe49",
+  "text": "I'll look after your height."
+ },
+ {
+  "lang": "en",
+  "key": "f23a6fbb",
+  "text": "A shield! The next bump is free."
+ },
+ {
+  "lang": "en",
+  "key": "10bb4674",
+  "text": "A magnet! The lamps come to you."
+ },
+ {
+  "lang": "en",
+  "key": "e34e967d",
+  "text": "Double points!"
+ },
+ {
+  "lang": "en",
+  "key": "621589c4",
+  "text": "That is your best flight here so far!"
+ },
+ {
+  "lang": "en",
+  "key": "3931487a",
+  "text": "Daily challenge finished! Come back tomorrow for a new sky."
+ },
+ {
+  "lang": "en",
+  "key": "8f09e70f",
+  "text": "Voice control is resting. Say voice on to wake it."
+ },
+ {
+  "lang": "en",
+  "key": "8b000470",
+  "text": "Next player, it's your turn!"
+ },
+ {
+  "lang": "en",
+  "key": "7516fdfe",
+  "text": "Well flown, everyone! Here is how each of you did."
  },
  {
   "lang": "en",
@@ -116,8 +176,63 @@
  },
  {
   "lang": "en",
-  "key": "28050a44",
-  "text": "Say the name of a button, or say next, select or back."
+  "key": "f86578a4",
+  "text": "Didn't catch that. Say a button name, or say show numbers."
+ },
+ {
+  "lang": "en",
+  "key": "31a376ae",
+  "text": "Did you mean one of these? Say its number."
+ },
+ {
+  "lang": "en",
+  "key": "dc9de01e",
+  "text": "Say the number of the button you want."
+ },
+ {
+  "lang": "en",
+  "key": "3098622a",
+  "text": "Try your controls. Each one lights up when you use it."
+ },
+ {
+  "lang": "en",
+  "key": "f47bf2bf",
+  "text": "The lantern gate is close!"
+ },
+ {
+  "lang": "en",
+  "key": "03887b70",
+  "text": "You lit enough lamps! That's a star."
+ },
+ {
+  "lang": "en",
+  "key": "3d2425b3",
+  "text": "All your birds are free! That's a star."
+ },
+ {
+  "lang": "en",
+  "key": "d0ebbb0f",
+  "text": "You flew through the wind rings! That's a star."
+ },
+ {
+  "lang": "en",
+  "key": "63c76ddb",
+  "text": "What a lovely flight!"
+ },
+ {
+  "lang": "en",
+  "key": "52c8ba26",
+  "text": "You can rest, or redo your warm-up, from the pause menu."
+ },
+ {
+  "lang": "en",
+  "key": "5205953e",
+  "text": "Follow the soft bell. A low buzz means danger: move away from it."
+ },
+ {
+  "lang": "en",
+  "key": "b722e1be",
+  "text": "Player one steers the kite. Player two lifts it and boosts."
  },
  {
   "lang": "en",
@@ -128,6 +243,91 @@
   "lang": "en",
   "key": "f69c4dac",
   "text": "Voice control is off."
+ },
+ {
+  "lang": "en",
+  "key": "30b6c654",
+  "text": "Turn your head to steer."
+ },
+ {
+  "lang": "en",
+  "key": "0246a7bc",
+  "text": "Tilt your head to steer."
+ },
+ {
+  "lang": "en",
+  "key": "f5d0758b",
+  "text": "Look up and down to steer."
+ },
+ {
+  "lang": "en",
+  "key": "1f6dae67",
+  "text": "Look left and right to steer."
+ },
+ {
+  "lang": "en",
+  "key": "04d2250e",
+  "text": "Move your mouth sideways to steer."
+ },
+ {
+  "lang": "en",
+  "key": "9baf7850",
+  "text": "Raise one eyebrow at a time to steer."
+ },
+ {
+  "lang": "en",
+  "key": "00a34680",
+  "text": "Smile to one side to steer."
+ },
+ {
+  "lang": "en",
+  "key": "bc27bb86",
+  "text": "Look up to climb, and down to dive."
+ },
+ {
+  "lang": "en",
+  "key": "fb77251a",
+  "text": "Raise your eyebrows to climb, and relax to glide down."
+ },
+ {
+  "lang": "en",
+  "key": "2633fb0e",
+  "text": "Open your mouth to climb, and close it to glide down."
+ },
+ {
+  "lang": "en",
+  "key": "4b2a0da9",
+  "text": "Smile to climb, and relax to glide down."
+ },
+ {
+  "lang": "en",
+  "key": "03a73d16",
+  "text": "Hold your second move to climb, and relax to glide down."
+ },
+ {
+  "lang": "en",
+  "key": "d1449587",
+  "text": "Close your eyes for a moment to boost."
+ },
+ {
+  "lang": "en",
+  "key": "5997ac5b",
+  "text": "Hold your eyebrows up to boost."
+ },
+ {
+  "lang": "en",
+  "key": "bbc00aff",
+  "text": "Hold your mouth open to boost."
+ },
+ {
+  "lang": "en",
+  "key": "a31a1c66",
+  "text": "Hold a big smile to boost."
+ },
+ {
+  "lang": "en",
+  "key": "8d48fe81",
+  "text": "Hold your action move to boost."
  },
  {
   "lang": "en",
@@ -181,6 +381,16 @@
  },
  {
   "lang": "en",
+  "key": "48ad8f0c",
+  "text": "Eyes only: look left"
+ },
+ {
+  "lang": "en",
+  "key": "c5164699",
+  "text": "Eyes only: look right"
+ },
+ {
+  "lang": "en",
   "key": "736f77a3",
   "text": "Turn your head left"
  },
@@ -228,16 +438,6 @@
   "lang": "en",
   "key": "b8b6e3ea",
   "text": "Smile again"
- },
- {
-  "lang": "en",
-  "key": "fc3da91f",
-  "text": "Puff out your cheeks"
- },
- {
-  "lang": "en",
-  "key": "f45aa699",
-  "text": "Puff them again"
  },
  {
   "lang": "en",
@@ -361,8 +561,53 @@
  },
  {
   "lang": "en",
+  "key": "8e75deb3",
+  "text": "Collect 25 diyas, fly through 3 rings, and reach the lantern gate."
+ },
+ {
+  "lang": "en",
+  "key": "47cb742c",
+  "text": "Collect 30 diyas, free 3 birds, and reach the lantern gate."
+ },
+ {
+  "lang": "en",
+  "key": "43a918fe",
+  "text": "Collect 40 diyas, free 4 birds, and reach the lantern gate."
+ },
+ {
+  "lang": "en",
+  "key": "4545cfe8",
+  "text": "The sunrise ribbon! Follow the lamps through every ring."
+ },
+ {
+  "lang": "en",
+  "key": "02501033",
+  "text": "Kite-string slalom! Weave left and right through the gaps."
+ },
+ {
+  "lang": "en",
+  "key": "0c3d983f",
+  "text": "Friendly kites are here! Let them show you the way."
+ },
+ {
+  "lang": "en",
+  "key": "c416dc97",
+  "text": "Lightning lanes! Stay out of the glowing columns."
+ },
+ {
+  "lang": "en",
   "key": "e6ea6de8",
   "text": "I know my moves"
+ },
+ {
+  "lang": "en",
+  "key": "52ce0beb",
+  "text": "Today's flyer"
+ },
+ {
+  "lang": "en",
+  "key": "edec9369",
+  "text": "Three-day streak"
  },
  {
   "lang": "en",

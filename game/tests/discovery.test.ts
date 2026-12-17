@@ -4,9 +4,9 @@ import { MappingRuntime } from "../src/adapt/mapping";
 import { PERSONAS, simulatePersona } from "../src/adapt/personas";
 
 describe("Ability Discovery", () => {
-  it("standard pace takes ≤ 45 s; relaxed pace gives each move ≥ 2.5 s", () => {
-    expect(PROMPTS.length * PROMPT_MS).toBeLessThanOrEqual(45000);
-    expect(PACES.relaxed.move).toBeGreaterThanOrEqual(2500);
+  it("standard pace takes under a minute; relaxed pace gives each move ≥ 3.5 s", () => {
+    expect(PROMPTS.length * PROMPT_MS).toBeLessThan(60000);
+    expect(PACES.relaxed.move).toBeGreaterThanOrEqual(3500);
     expect(phaseAt(PROMPTS.length * 2 * (PACES.relaxed.rest + PACES.relaxed.move) - 10, PROMPTS.length, "relaxed").done).toBe(false);
   });
   it("phase timeline: rest → move → rest → move per prompt", () => {

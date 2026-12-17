@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import DATABASE_URL
@@ -30,3 +30,15 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def migrate() -> None:
+    """Create missing tables, then add columns introduced after a database was first created."""
+    Base.metadata.create_all(engine)
+    have = {c["name"] for c in inspect(engine).get_columns("sessions")}
+    new = {"client_id": "VARCHAR(40)", "duration_ms": "INTEGER", "ranked": "BOOLEAN", "rest_prompts": "INTEGER", "accuracy": "FLOAT"}
+    with engine.begin() as c:
+        for name, kind in new.items():
+            if name not in have:
+                c.execute(text(f"ALTER TABLE sessions ADD COLUMN {name} {kind}"))
+        c.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_sessions_client ON sessions (player_id, client_id)"))

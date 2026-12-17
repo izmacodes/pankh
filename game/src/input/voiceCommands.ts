@@ -6,9 +6,9 @@ export const LEXICON: Record<VoiceCmd, string[]> = {
   right: ["right", "write", "rite", "ride"],
   up:    ["up", "upper", "upward"],
   down:  ["down", "dawn", "downward"],
-  boost: ["boost", "fast", "faster", "fly", "zoom"],
+  boost: ["boost", "booster", "boast", "fast", "faster", "fly", "zoom"],
   pause: ["pause", "stop", "wait"],
-  go:    ["go", "start", "resume", "play"],
+  go:    ["go", "start", "resume", "play", "continue"],
 };
 
 const PRIORITY: Record<VoiceCmd, number> = { left: 0, right: 0, up: 0, down: 0, boost: 1, pause: 2, go: 3 };
@@ -31,13 +31,15 @@ export function normalise(text: string) {
 }
 
 /** Returns the best command and a confidence 0..1, or null when nothing is close enough. */
-export function matchCommand(text: string, minConf = 0.6): { cmd: VoiceCmd; conf: number; word: string } | null {
+export function matchCommand(text: string, minConf = 0.75): { cmd: VoiceCmd; conf: number; word: string } | null {
   const words = normalise(text).split(" ").filter(Boolean);
   let best: { cmd: VoiceCmd; conf: number; word: string } | null = null;
   for (const w of words) {
     for (const [cmd, forms] of Object.entries(LEXICON) as [VoiceCmd, string[]][]) {
       for (const f of forms) {
-        const conf = 1 - levenshtein(w, f) / Math.max(w.length, f.length);
+        // Short words must be exact: "what" is one letter from "wait", "lets" from "left",
+        // and a different first sound is a different word: "light" is not "right".
+        const conf = w === f ? 1 : Math.min(w.length, f.length) < 5 || w[0] !== f[0] ? 0 : 1 - levenshtein(w, f) / Math.max(w.length, f.length);
         // Ties prefer steering/boost over "go"/"pause" ("go left" means left).
         if (!best || conf > best.conf || (conf === best.conf && PRIORITY[cmd] < PRIORITY[best.cmd])) best = { cmd, conf, word: w };
       }

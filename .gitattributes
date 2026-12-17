@@ -1,0 +1,7 @@
+# Batch files need Windows line endings.
+*.bat text eol=crlf
+READ-ME-FIRST.txt text eol=crlf
+*.mp3 binary
+*.task binary
+*.png binary
+*.ico binary

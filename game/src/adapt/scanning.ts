@@ -21,6 +21,9 @@ export class ScanController {
     return false;
   }
 
+  /** While an action is being held, the lit lane waits: what the player started to choose is what they get. */
+  wait(dtMs: number) { if (this.lastStep) this.lastStep += dtMs; }
+
   /** Returns the selected index. */
   press(nowMs: number): number {
     const frac = (nowMs - this.lastStep) / this.periodMs;

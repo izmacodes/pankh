@@ -10,11 +10,11 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from .config import ALLOWED_ORIGINS, STATIC_DIR
-from .db import Base, engine
+from .db import engine, migrate
 from .routes import leaderboard, players, reports, sessions
 
 log = logging.getLogger("pankh")
-Base.metadata.create_all(engine)
+migrate()
 
 app = FastAPI(title="PANKH API", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["GET", "POST", "PUT", "PATCH"], allow_headers=["Authorization", "Content-Type"])

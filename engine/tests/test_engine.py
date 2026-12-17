@@ -3,11 +3,12 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scheduler import LatencyStats, MotionAwareScheduler  # noqa: E402
 from signals import BLENDSHAPE_NAMES, BLENDSHAPE_SUBSET, BlinkDetector, OneEuro, blendshapes_to_signals, ear, head_pose  # noqa: E402
-from speech import levenshtein, match_command  # noqa: E402
+from speech import levenshtein, match_command, spoken_text  # noqa: E402
 
 
 def test_ear_known_points():
@@ -94,3 +95,80 @@ def test_voice_lexicon():
     assert match_command("turn right")[0] == "right"
     assert match_command("boost")[0] == "boost"
     assert match_command("banana") is None
+
+
+def test_voice_near_words_are_not_commands():
+    for w in ("what", "light", "lets", "paws", "app"):
+        assert match_command(w) is None, w
+
+
+def test_spoken_text_drops_whisper_sound_notes():
+    assert spoken_text(" [BLANK_AUDIO]") == "" and spoken_text("(wind blowing)") == "" and spoken_text(" . ") == ""
+    assert spoken_text(" My progress.") == "My progress."
+
+
+def test_device_order_prefers_npu_then_gpu_then_cpu():
+    pytest.importorskip("openvino")
+    from vision import device_order, fallback_note
+    assert device_order("NPU", ["CPU", "GPU.0", "NPU"]) == ["NPU", "GPU", "CPU"]
+    assert device_order("NPU", ["CPU", "GPU"]) == ["GPU", "CPU"]          # UHD / Iris Xe laptop: no NPU
+    assert device_order("GPU", ["CPU", "GPU", "NPU"]) == ["GPU", "NPU", "CPU"]
+    assert device_order("CPU", ["CPU"]) == ["CPU"]
+    note = fallback_note("face_detector", "GPU", "CPU", RuntimeError("clBuildProgram failed"))
+    assert "using CPU" in note and "graphics driver" in note
+
+
+def test_model_falls_back_per_device_with_a_note(monkeypatch):
+    pytest.importorskip("openvino")
+    import vision
+
+    class Core:
+        def compile_model(self, _m, d, _cfg):
+            if d == "GPU":
+                raise RuntimeError("driver too old")
+            return f"compiled on {d}"
+    p = vision.VisionPipeline.__new__(vision.VisionPipeline)
+    p.core, p.available, p.precision, p.notes = Core(), ["CPU", "GPU"], "FP16", []
+    monkeypatch.setattr(p, "_read", lambda _k: None)
+    assert p._compile_one("det", "NPU") == ("compiled on CPU", "CPU")
+    assert len(p.notes) == 1 and "Update the Intel graphics driver" in p.notes[0]
+
+
+def test_any_local_port_may_connect_and_foreign_sites_may_not():
+    pytest.importorskip("cv2")
+    pytest.importorskip("openvino")
+    from main import DEFAULT_ORIGINS, origin_allowed
+    for ok in ("http://127.0.0.1:5180", "http://localhost:8001", "http://127.0.0.1:61234", "https://pankh-m6b3.onrender.com"):
+        assert origin_allowed(ok, DEFAULT_ORIGINS), ok
+    for bad in ("", "null", "http://evil.com", "http://localhost.evil.com:8000", "http://127.0.0.1:8000.evil.com", "https://pankh-m6b3.onrender.com.evil.com", "http://localhost:80\n"):
+        assert not origin_allowed(bad, DEFAULT_ORIGINS), bad
+
+
+def test_head_yaw_has_the_same_sign_as_the_browser():
+    """Nose toward the image's left side (the player's right) is negative on both paths, so one saved mapping fits both."""
+    import signals
+    n = max(signals.YAW_POINTS) + 1 if hasattr(signals, "YAW_POINTS") else 478
+    base = np.zeros((n, 3))
+    base[33], base[263], base[10], base[152], base[1] = [-30, 0, 0], [30, 0, 0], [0, -50, 0], [0, 50, 0], [0, 0, -20]
+    def turn(deg):
+        a = np.radians(deg)
+        return base @ np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]).T
+    for deg in (-20, 20):
+        p = turn(deg)
+        yaw = head_pose(p)["headYaw"]
+        assert abs(abs(yaw) - 20) < 2
+        assert np.sign(yaw) == np.sign(p[1][0])      # nose on the left of the picture: negative
+
+
+def test_game_can_mute_the_microphone_and_ask_for_a_steady_camera():
+    import main
+    e = main.Engine.__new__(main.Engine)
+    class Box:
+        muted, min_hz = False, 5
+    e.voice, e.sched, e.muted = Box(), Box(), False
+    e.control({"type": "mute", "on": True})
+    assert e.muted and e.voice.muted
+    e.control({"type": "mute", "on": False})
+    assert not e.voice.muted
+    e.control({"type": "min_hz", "hz": 500})
+    assert e.sched.min_hz == 30

@@ -30,4 +30,9 @@ def report(share_code: str, db: Session = Depends(get_db)):
         "rom_pitch": [round(by[s.id][1] or 0, 3) for s in chrono],
         "reaction_ms": [round(by[s.id][2] or 0, 1) for s in chrono],
     }
-    return Report(handle=p.handle, sessions=[SessionOut.model_validate(s) for s in sessions], trends=trends)
+    out = []
+    for s in sessions:
+        o = SessionOut.model_validate(s)
+        o.rom_yaw, o.rom_pitch, o.reaction_ms = by.get(s.id, (None, None, None))
+        out.append(o)
+    return Report(handle=p.handle, sessions=out, trends=trends)

@@ -54,7 +54,7 @@ def head_pose(lm: np.ndarray) -> Dict[str, float]:
     up = up - right * float(np.dot(up, right))
     up /= np.linalg.norm(up) + 1e-9
     fwd = np.cross(right, up)
-    yaw = math.degrees(math.atan2(fwd[0], fwd[2]))
+    yaw = math.degrees(math.atan2(-fwd[0], fwd[2]))   # same sign as the browser: negative = nose toward the image's left side
     pitch = math.degrees(math.asin(max(-1.0, min(1.0, fwd[1]))))
     roll = math.degrees(math.atan2(right[1], right[0]))
     return {"headYaw": yaw, "headPitch": pitch, "headRoll": roll}

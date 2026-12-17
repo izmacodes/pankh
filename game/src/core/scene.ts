@@ -18,7 +18,7 @@ export interface Theme {
 }
 
 export const THEMES: Record<ThemeId | "menu", Theme> = {
-  menu:     { skyTop: 0x0d0b3a, skyMid: 0x232069, skyBottom: 0xe08a1e, fog: 0x2a2266, fogFar: 170, ambient: 0x8a84d8, ambientI: 1.1, sun: 0xffc27a, sunI: 1.4, groundMode: 0, groundA: 0x1a3d3a, groundB: 0x24524a, stars: 1, moon: true, rain: false, lanterns: true, city: false, hills: 0x1b1850 },
+  menu:     { skyTop: 0x0d0b3a, skyMid: 0x2a2478, skyBottom: 0xe08a1e, fog: 0x2a2266, fogFar: 170, ambient: 0x9a92e8, ambientI: 1.5, sun: 0xffc27a, sunI: 1.9, groundMode: 0, groundA: 0x1d4a45, groundB: 0x2a6358, stars: 1, moon: true, rain: false, lanterns: true, city: false, hills: 0x2c2670 },
   dawn:     { skyTop: 0x3d4fa8, skyMid: 0xf29a8a, skyBottom: 0xffd59a, fog: 0xf3b38f, fogFar: 180, ambient: 0xffe2c8, ambientI: 1.3, sun: 0xfff0d0, sunI: 2.0, groundMode: 0, groundA: 0x6a9a3a, groundB: 0x9cbc4a, stars: 0.15, moon: false, rain: false, lanterns: false, city: false, hills: 0x5a6aa0 },
   festival: { skyTop: 0x07061f, skyMid: 0x232069, skyBottom: 0x6b2f6a, fog: 0x1d1850, fogFar: 160, ambient: 0x7d77d0, ambientI: 1.0, sun: 0xffb36b, sunI: 1.3, groundMode: 1, groundA: 0x1a173f, groundB: 0x2c2766, stars: 1, moon: true, rain: false, lanterns: true, city: true, hills: 0x151240 },
   sankranti:{ skyTop: 0x2f8fd8, skyMid: 0x8fd3f4, skyBottom: 0xfff1c1, fog: 0xcfe9f5, fogFar: 190, ambient: 0xffffff, ambientI: 1.4, sun: 0xfff4d6, sunI: 2.1, groundMode: 0, groundA: 0xc9a24a, groundB: 0xe6c66a, stars: 0, moon: false, rain: false, lanterns: false, city: true, hills: 0x7a9cc6, kites: true },
@@ -101,6 +101,9 @@ export class World {
   photosafe = false;
   reducedMotion = false;
   shake = 0;
+  /** Menus look up at the bird from a low camera this far behind it, so the sky fills the picture. 0 = flying view. */
+  low = 0;
+  private shift = { x: 0, y: 0 };
   time = 0;
   bank = 0;            // camera roll that follows the bird's turns
   fovKick = 0;         // 0..1, widens the view while boosting
@@ -233,7 +236,7 @@ export class World {
     fog.color.setHex(t.fog); fog.far = t.fogFar; fog.near = t.fogFar * 0.2;
     const g = this.ground.material.uniforms;
     g.a.value.setHex(t.groundA); g.b.value.setHex(t.groundB); g.mode.value = t.groundMode; g.fogColor.value.setHex(t.fog); g.fogFar.value = t.fogFar;
-    this.ambient.color.setHex(t.ambient); this.ambient.intensity = t.ambientI;
+    this.ambient.color.setHex(t.ambient); this.ambient.intensity = t.ambientI; this.ambient.groundColor.setHex(id === "menu" ? 0x9a6a78 : 0x222244);
     this.sun.color.setHex(t.sun); this.sun.intensity = t.sunI;
     (this.stars.material as THREE.PointsMaterial).opacity = t.stars;
     this.stars.visible = t.stars > 0;
@@ -257,8 +260,8 @@ export class World {
     }
     if (t.city) {
       // Night: deep indigo houses with lit windows. Day (Sankranti): bright painted houses.
-      const cols = t.kites ? [0xf4a261, 0xe9c46a, 0x2a9d8f, 0xe76f51, 0xf6bd60, 0x84a59d] : [0x2b2560, 0x3a2f70, 0x47306b, 0x231e55];
-      const win = new THREE.MeshBasicMaterial({ color: t.kites ? 0x3d405b : 0xffc36b });
+      const day = t.kites, cols = day ? [0xf4a261, 0xe9c46a, 0x2a9d8f, 0xe76f51, 0xf6bd60, 0x84a59d] : [0x2b2560, 0x3a2f70, 0x47306b, 0x231e55];
+      const win = new THREE.MeshBasicMaterial({ color: day ? 0x3d405b : 0xffc36b });
       for (let i = 0; i < 60; i++) {
         const side = i % 2 ? 1 : -1;
         const w = 4 + Math.random() * 5, hgt = 4 + Math.random() * 14;
@@ -315,13 +318,13 @@ export class World {
     this.time += dt;
     const cam = this.camera;
     const targetPos = new THREE.Vector3(bx * 0.55, by * 0.55 + 2.4, bz + 7.5);
-    cam.position.lerp(targetPos, Math.min(1, dt * 5));
+    if (this.low) cam.position.set(0, 0.2, bz + this.low); else cam.position.lerp(targetPos, Math.min(1, dt * 5));
     if (this.shake > 0 && !this.reducedMotion) {
       cam.position.x += (Math.random() - 0.5) * this.shake; cam.position.y += (Math.random() - 0.5) * this.shake;
     }
     this.shake = Math.max(0, this.shake - dt * 2);
-    cam.lookAt(bx * 0.8, by * 0.8 + 0.4, bz - 10);
-    if (!this.reducedMotion) cam.rotateZ(this.bank);
+    if (this.low) cam.lookAt(0, 0.2, bz - 100); else cam.lookAt(bx * 0.8, by * 0.8 + 0.4, bz - 10);
+    if (!this.reducedMotion && !this.low) cam.rotateZ(this.bank);
     const fov = 62 + this.fovKick * 10;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     // Speed streaks follow the camera and fade in while boosting.
@@ -337,7 +340,7 @@ export class World {
     this.sky.position.copy(cam.position);
     this.stars.position.copy(cam.position);
     this.stars.rotation.y = this.time * 0.003;
-    this.moon.position.set(cam.position.x + 90, cam.position.y + 110, cam.position.z - 300);
+    this.moon.position.set(cam.position.x + 190, cam.position.y + 110, cam.position.z - 300);
     this.moon.lookAt(cam.position);
     this.ground.position.x = cam.position.x;
     this.ground.position.z = cam.position.z - 150;
@@ -375,6 +378,16 @@ export class World {
     else if (this.flashT < 0) { this.flashT = Math.min(0, this.flashT + dt); u.flash.value = 0; this.ambient.intensity = this.theme.ambientI * (1 - 0.4 * Math.sin((-this.flashT / 1.2) * Math.PI)); }
     else { u.flash.value = 0; this.ambient.intensity = this.theme.ambientI; }
   }
+
+  /** Slides the picture so that `p` appears at this point of the window (menus keep the bird clear of the panels). */
+  aim(p: THREE.Vector3, x: number, y: number, k = 1) {
+    this.camera.updateMatrixWorld();
+    const q = p.clone().project(this.camera), w = innerWidth, h = innerHeight;
+    this.shift.x += ((q.x + 1) / 2 * w - x) * k; this.shift.y += ((1 - q.y) / 2 * h - y) * k;
+    this.camera.setViewOffset(w, h, this.shift.x, this.shift.y, w, h);
+  }
+  /** Back to the normal view for flying. */
+  unaim() { if (this.camera.view?.enabled) { this.shift = { x: 0, y: 0 }; this.camera.clearViewOffset(); this.low = 0; } }
 
   render() {
     if (this.glow && this.composer) this.composer.render();

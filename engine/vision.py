@@ -12,6 +12,7 @@ blendshapes → 14 signals. Tracking reuses the previous landmarks' ROI, so the 
 from __future__ import annotations
 
 import math
+import platform
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -40,6 +41,22 @@ ANCHORS = _anchors()
 sigmoid = lambda x: 1.0 / (1.0 + np.exp(-np.clip(x, -60, 60)))  # noqa: E731
 
 
+DRIVER_HELP = "Update the Intel graphics driver (Windows Update, or Intel Driver & Support Assistant), then start the engine again."
+
+
+def device_order(device: str, available: List[str]) -> List[str]:
+    """Devices to try for one model: the requested one first, then NPU → GPU → CPU, only those present."""
+    order = [device] + [d for d in ("NPU", "GPU", "CPU") if d != device]
+    return [d for d in order if d == "AUTO" or any(a.startswith(d) for a in available)]
+
+
+def fallback_note(name: str, tried: str, used: str, err: Exception) -> str:
+    """One plain sentence for a player or helper when a model could not run on the preferred chip."""
+    why = (str(err).strip().splitlines() or ["unknown error"])[-1][:160]
+    help_ = f" {DRIVER_HELP}" if tried.startswith("GPU") else " Update the Intel NPU driver to use it." if tried.startswith("NPU") else ""
+    return f"{name}: {tried} could not run this model, using {used} instead.{help_} ({why})"
+
+
 def model_path(key: str, precision: str = "FP16") -> Path:
     """Prefer converted IR (models/<name>_<prec>.xml), fall back to the original .tflite."""
     name = NAMES[key]
@@ -57,6 +74,7 @@ class VisionPipeline:
         self.precision = precision
         self.use_bs = use_blendshapes
         self.devices: Dict[str, str] = {}
+        self.notes: List[str] = []                                     # plain messages about fallbacks
         self.roi: Optional[Tuple[float, float, float, float]] = None   # cx, cy, size, angle
         self.det_runs = 0
         self.compile(device)
@@ -69,13 +87,9 @@ class VisionPipeline:
         return m
 
     def _compile_one(self, key: str, device: str) -> Tuple[ov.CompiledModel, str]:
-        order = [device] + [d for d in ("NPU", "GPU", "CPU") if d != device]
-        if device == "AUTO":
-            order = ["AUTO"] + order[1:]
         last_err: Optional[Exception] = None
-        for d in order:
-            if d != "AUTO" and not any(a.startswith(d) for a in self.available):
-                continue
+        tried = ""
+        for d in device_order(device, self.available):
             try:
                 cfg = {"PERFORMANCE_HINT": "LATENCY"}
                 if d.startswith("GPU"):
@@ -87,13 +101,19 @@ class VisionPipeline:
                         actual = "AUTO:" + ",".join(cm.get_property("EXECUTION_DEVICES"))
                     except Exception:
                         pass
+                if last_err is not None:
+                    self.notes.append(fallback_note(NAMES[key], tried, actual, last_err))
+                print(f"  {NAMES[key]:<24} → {actual}")
                 return cm, actual
-            except Exception as e:  # unsupported layer on this device → next device
-                last_err = e
+            except Exception as e:  # unsupported layer or old driver on this device → next device
+                last_err, tried = e, d
         raise RuntimeError(f"could not compile {key}: {last_err}")
 
     def compile(self, device: str) -> None:
         self.device = device
+        self.notes = []
+        if platform.system() == "Windows" and not any(a.startswith("GPU") for a in self.available):
+            self.notes.append(f"OpenVINO sees no Intel GPU on this PC. If it has Intel graphics, the driver may be too old. {DRIVER_HELP}")
         self.det, self.devices["det"] = self._compile_one("det", device)
         self.lmk, self.devices["lmk"] = self._compile_one("lmk", device)
         self.bs = None

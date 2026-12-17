@@ -10,7 +10,7 @@ export interface EdgeStatus {
   devices: string[]; device: string; precision: string; fps: number;
   lat_p50: number; lat_p95: number; e2e_p95?: number; rate_hz: number; per_min: number;
   cpu: number; adaptive: boolean; models: Record<string, string>; voice: boolean;
-  openvino?: string; cpu_name?: string;
+  openvino?: string; notes?: string[]; cpu_name?: string;
 }
 export interface BenchRow { device: string; precision: string; p50_ms: number; p95_ms: number; fps: number; cpu_pct: number; frames: number; }
 export interface VoiceEvent { cmd: string; text: string; conf: number; }
@@ -29,6 +29,8 @@ export class EdgeEngineSource implements SignalSource {
 
   constructor(public baseUrl = "http://127.0.0.1:8765") {}
 
+  get hasVoice() { return !!this.last.voice; }
+  get notes() { return this.last.notes ?? []; }
   get wsUrl() { return this.baseUrl.replace(/^http/, "ws") + "/intents"; }
 
   /** Resolves once connected; rejects if the engine is not running. */
@@ -39,7 +41,7 @@ export class EdgeEngineSource implements SignalSource {
       const ws = new WebSocket(this.wsUrl);
       this.ws = ws;
       const to = setTimeout(() => { if (!settled) { settled = true; ws.close(); reject(new Error("Edge Engine not reachable")); } }, 2500);
-      ws.onopen = () => { this.connected = true; this.retry = 0; this.statusCb(true); if (!settled) { settled = true; clearTimeout(to); resolve(); } this.refreshStatus(); };
+      ws.onopen = () => { this.connected = true; this.retry = 0; this.statusCb(true); if (!settled) { settled = true; clearTimeout(to); resolve(); } this.send({ type: "min_hz", hz: this.minHz }); this.send({ type: "mute", on: this.muted }); this.refreshStatus(); };
       ws.onerror = () => { if (!settled) { settled = true; clearTimeout(to); reject(new Error("Edge Engine not reachable")); } };
       ws.onclose = () => {
         const was = this.connected;
@@ -79,6 +81,12 @@ export class EdgeEngineSource implements SignalSource {
     fetch(`${this.baseUrl}/scheduler`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: on ? "adaptive" : "fixed" }) }).catch(() => {});
     this.last.adaptive = on;
   }
+  /** Small live messages to the engine; older engines ignore them. */
+  private send(m: object) { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
+  private minHz = 10; private muted = false;
+  setMinHz(hz: number) { if (hz === this.minHz) return; this.minHz = hz; this.send({ type: "min_hz", hz }); }
+  /** The engine's own microphone must not listen while the game speaks. */
+  setMuted(on: boolean) { if (on === this.muted) return; this.muted = on; this.send({ type: "mute", on }); }
   async bench(): Promise<BenchRow[]> {
     const r = await fetch(`${this.baseUrl}/bench?frames=300`);
     if (!r.ok) throw new Error("benchmark failed");

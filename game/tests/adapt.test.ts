@@ -75,7 +75,7 @@ describe("HoldDetector (deliberate blink)", () => {
   it("fires exactly once for a 500 ms deliberate blink", () => expect(run(500)).toBe(1));
   it("long hold ≥ 2 s raises pause (once)", () => {
     const d = new HoldDetector(400); d.setBaseline(0.05, 0.01); let pause = 0, fired = 0;
-    for (let t = 0; t < 4000; t += 33) { const e = d.update(t < 2600 ? 0.9 : 0.05, t); if (e.longHold) pause++; if (e.fired) fired++; }
+    for (let t = 0; t < 4000; t += 33) { const e = d.update(t > 100 && t < 2700 ? 0.9 : 0.05, t); if (e.longHold) pause++; if (e.fired) fired++; }
     expect(pause).toBe(1); expect(fired).toBe(1); // boost fires at 400 ms, pause at 2 s
   });
   it("EAR of an open eye > closed eye", () => {

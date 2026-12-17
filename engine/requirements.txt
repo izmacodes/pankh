@@ -1,4 +1,4 @@
-# PANKH Edge Engine — runs on the Intel Core Ultra laptop (Windows). Python 3.10–3.12 recommended.
+# PANKH Edge Engine: Intel-powered Windows PC, 64-bit Python 3.10 to 3.12.
 openvino>=2024.4
 openvino-genai>=2024.4      # Whisper speech commands (optional)
 opencv-python>=4.8

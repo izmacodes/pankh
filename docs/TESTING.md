@@ -1,7 +1,7 @@
 # Testing and validation
 
 ## Automated
-Last full run: 18 December 2026, on macOS. The server and engine tests also pass on Python 3.11 with the newest library versions that a Windows setup installs (OpenVINO 2026.5). **These runs do not replace the Windows and Intel checks at the end of this page.**
+Last full run: 18 December 2026, on the development computer, which is not an Intel Windows PC. The server and engine tests also pass on Python 3.11 with the newest library versions that a Windows setup installs (OpenVINO 2026.5). **These runs do not replace the Windows and Intel checks at the end of this page.**
 
 | Suite | Command | Covers |
 |---|---|---|
@@ -24,7 +24,7 @@ Run `npm run build` in `game/` before Playwright: it tests the built game.
 | `privacy.spec.ts` | No request to any other server while the camera AI runs |
 | `smoke.spec.ts` | First flight, results, leaderboard, settings |
 
-## Checked by hand on macOS
+## Checked by hand on the development computer
 - The packed desktop app with no server: menu, offline voice (synthetic speech), flight, results, saved report after a restart, no outside connections.
 - The Edge Engine on CPU with a still image: connection from any local port, other sites cannot read it, a missing NPU is refused, benchmark.
 

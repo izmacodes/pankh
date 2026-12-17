@@ -127,7 +127,7 @@ Each entry gives the cause that was found, what changed, and how it was tested. 
 - The Edge Engine accepts the game from any local port. Each model uses the NPU, then the GPU, then the CPU, with a clear message if the graphics driver may be too old.
 
 ### Not tested
-- **Windows:** `setup.bat`, `run.bat` and PANKH.exe were written and built on a Mac and have not been run on Windows. The same packed game was run on macOS.
+- **Windows:** `setup.bat`, `run.bat` and PANKH.exe have not been run on Windows yet. The packed game files were run on the development computer, which is not an Intel Windows PC.
 - **Intel hardware:** no Intel GPU or NPU was available. The Edge Engine was run on a CPU only. Frame rate on UHD 620 and Iris Xe is not measured.
 - **People:** no test with real faces or human voices for this version. Whisper in the Edge Engine was not run.
 - **Voice limits:** "charkhi" and "Sankranti" are not in the offline model's vocabulary. While flying, say "stop listening" to turn voice off.

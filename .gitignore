@@ -20,7 +20,6 @@ venv/
 Thumbs.db
 desktop.ini
 ._*
-__MACOSX/
 *.log
 *.tmp
 .vscode/
